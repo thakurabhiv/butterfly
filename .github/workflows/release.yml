@@ -25,6 +25,16 @@ jobs:
 
       - run: npm install
 
+      - name: Install libmysql (vcpkg)
+        shell: pwsh
+        run: |
+          vcpkg install libmysql:x64-windows
+          echo "VCPKG_ROOT=$env:VCPKG_INSTALLATION_ROOT" >> $env:GITHUB_ENV
+          echo "VCPKGRS_DYNAMIC=1" >> $env:GITHUB_ENV
+          # collect DLLs so they can be bundled with the app
+          New-Item -ItemType Directory -Force src-tauri\libs | Out-Null
+          Copy-Item "$env:VCPKG_INSTALLATION_ROOT\installed\x64-windows\bin\*.dll" src-tauri\libs\
+
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

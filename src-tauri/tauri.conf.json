@@ -37,9 +37,10 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "resources": [
-      "resources/fonts"
-    ],
+    "resources": {
+      "resources/fonts": "resources/fonts",
+      "libs/*.dll": "./"
+    },
     "externalBin": [
       "binaries/goservices"
     ]
