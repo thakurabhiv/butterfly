@@ -13,7 +13,7 @@ use std::future::Future;
 use std::path::PathBuf;
 use std::pin::Pin;
 use std::process::{Command, Stdio};
-use tauri::{AppHandle, Manager, Runtime, Wry};
+use tauri::{AppHandle, Emitter, Manager, Runtime, Wry};
 use tauri_plugin_opener::OpenerExt;
 use tauri_plugin_store::StoreExt;
 use tokio_cron_scheduler::{Job, JobScheduler};
@@ -176,11 +176,11 @@ pub async fn setup_auto_backup(
 
     log::debug!("Cron expression: {}", cron_expression);
 
-    let backup_job = Job::new_async(cron_expression.as_str(), move |_uuid, _l| {
+    let backup_job = Job::new_async(cron_expression.as_str(), move |uuid, _l| {
         let app_handle = app_handle_for_job.clone();
         Box::pin(async move {
-            if let Err(err) = backup_database(app_handle).await {
-                log::error!("Automatic database backup failed: {}", err);
+            if let Err(err) = app_handle.emit("backup-started", uuid.to_string()) {
+                log::error!("Failed to emit backup-started event: {}", err);
             }
         })
     })
@@ -194,6 +194,15 @@ pub async fn setup_auto_backup(
         .start()
         .await
         .map_err(|err| -> Box<dyn std::error::Error> { Box::new(err) })?;
+
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn trigger_database_backup(handle: tauri::AppHandle) -> Result<(), String> {
+    if let Err(err) = handle.emit("backup-started", "".to_string()) {
+        log::error!("Failed to emit backup-started event: {}", err);
+    }
 
     Ok(())
 }

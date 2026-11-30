@@ -16,6 +16,7 @@
     import { invoke } from '@tauri-apps/api/core';
 
 	import { exit, relaunch } from "@tauri-apps/plugin-process";
+	import { log } from "$lib/utils/common";
 
 	let { user }: { user: { name: string; email: string; avatar: string } } = $props();
 	const sidebar = useSidebar();
@@ -55,15 +56,9 @@
     }
 
 	const backupDatabase = async () => {
-		invoke("backup_database", {})
+		invoke("trigger_database_backup", {})
 			.then(() => {
-				let toastData = {
-					title: 'Success',
-					description: `Database backup completed successfully`,
-					type: ToastMessageType.SUCCESS
-				};
-
-				TOAST_UPDATES.set(toastData);
+				log("Backup started successfully");
 			})
 			.catch((err) => {
 				let toastData = {

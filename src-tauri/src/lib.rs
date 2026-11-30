@@ -73,6 +73,7 @@ pub fn run() {
             commands::common::open_dialog_for_file_save,
             commands::common::write_file_content,
             commands::backup::authenticate_google_account_for_backup,
+            commands::backup::trigger_database_backup,
             commands::backup::backup_database,
         ])
         .setup(|app| {

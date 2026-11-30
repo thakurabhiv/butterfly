@@ -4,9 +4,25 @@
     import Separator from "$lib/components/ui/separator/separator.svelte";
     import * as Breadcrumb from "$lib/components/ui/breadcrumb/index";
 	  import type { Component } from "svelte";
+
+    import { listen } from "@tauri-apps/api/event";
+	  import { TOAST_UPDATES, ToastMessageType } from "$lib/utils/stores";
+    import { invoke } from '@tauri-apps/api/core';
   
     let breadcrumbElements: string[] = $state([]);
     let FormComponent: any | Component = $state();
+
+    listen("backup-started", (_event) => {
+      let toastData = {
+        type: ToastMessageType.PROMISE,
+        title: "Database backup started",
+        description: "Database backup completed successfully",
+        failureMessage: "Database backup failed",
+        promise: invoke('backup_database')
+      };
+
+      TOAST_UPDATES.set(toastData);
+    });
   </script>
   
   <Sidebar.Provider>
