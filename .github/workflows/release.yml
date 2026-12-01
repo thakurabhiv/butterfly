@@ -35,7 +35,10 @@ jobs:
         with:
           workspaces: './src-tauri -> target'
 
-      - run: npm install
+      - run: npm ci
+
+      - name: Verify Tauri CLI version
+        run: test "$(./node_modules/.bin/tauri --version)" = "tauri-cli 2.12.1"
 
       - name: Install Linux dependencies
         if: runner.os == 'Linux'
