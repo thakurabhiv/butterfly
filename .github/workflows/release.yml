@@ -13,8 +13,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # - platform: windows-latest
-          #   args: --bundles nsis
+          - platform: windows-latest
+            args: --bundles nsis
           - platform: ubuntu-22.04
             args: --bundles deb,appimage
     runs-on: ${{ matrix.platform }}
@@ -56,9 +56,26 @@ jobs:
             patchelf \
             wget
 
+      - name: Get vcpkg cache key
+        id: vcpkg-cache-key
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $revision = git -C "$env:VCPKG_INSTALLATION_ROOT" rev-parse HEAD
+          "cache_suffix=$revision-$env:ImageVersion" >> $env:GITHUB_OUTPUT
+
+      - name: Cache vcpkg packages
+        if: runner.os == 'Windows'
+        uses: actions/cache@v4
+        with:
+          path: .vcpkg-cache
+          key: windows-vcpkg-${{ steps.vcpkg-cache-key.outputs.cache_suffix }}
+
       - name: Install libmysql (vcpkg)
         if: runner.os == 'Windows'
         shell: pwsh
+        env:
+          VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}\.vcpkg-cache
         run: |
           vcpkg install libmysql:x64-windows
           echo "VCPKG_ROOT=$env:VCPKG_INSTALLATION_ROOT" >> $env:GITHUB_ENV
