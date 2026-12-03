@@ -5,13 +5,16 @@ import { toast } from "svelte-sonner";
 enum ToastMessageType {
     ERROR = "bg-red-500",
     SUCCESS = "bg-green-500",
-    WARNING = "bg-orange-500"
+    WARNING = "bg-orange-500",
+    PROMISE = "bg-blue-500"
 }
 
 interface ToastMessage {
     type: ToastMessageType,
     title: string,
     description: string,
+    failureMessage?: string,
+    promise?: Promise<any>,
     position?: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right' | 'top-center' | 'bottom-center'
 }
 
@@ -22,6 +25,24 @@ const TOAST_UPDATES = writable({} as ToastMessage);
 // subscribe to toast update
 TOAST_UPDATES.subscribe((message: ToastMessage) => {
     if (!message.title || !message.description) {
+        return;
+    }
+
+    if (message.type === ToastMessageType.PROMISE) {
+        if (!message.promise) {
+            console.error("Promise is required for PROMISE type toast message");
+            return;
+        }
+        
+        toast.promise(
+            message.promise,
+            {
+                loading: message.title,
+                success: message.description,
+                error: message.failureMessage || "An error occurred",
+                position: message.position ?? 'bottom-right',
+            }
+        );
         return;
     }
     

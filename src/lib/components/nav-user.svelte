@@ -8,9 +8,15 @@
 	import LogOut from "lucide-svelte/icons/log-out";
 	import Exit from "lucide-svelte/icons/square-x";
 	import Restart from "lucide-svelte/icons/refresh-ccw";
+	import ShieldCheck from 'lucide-svelte/icons/shield-check';
 	import { LOGIN_STATE, APP_UI_STATE } from "$lib/app/state.svelte";
 
+	import { TOAST_UPDATES, type ToastMessage, ToastMessageType } from '$lib/utils/stores';
+
+    import { invoke } from '@tauri-apps/api/core';
+
 	import { exit, relaunch } from "@tauri-apps/plugin-process";
+	import { log } from "$lib/utils/common";
 
 	let { user }: { user: { name: string; email: string; avatar: string } } = $props();
 	const sidebar = useSidebar();
@@ -26,6 +32,44 @@
 	const restartApp = async () => {
 		await relaunch();
 	};
+
+	const authGoogleAccount = async () => {
+        invoke("authenticate_google_account_for_backup", {})
+            .then(() => {
+                let toastData = {
+                    title: 'Success',
+					description: `Success`,
+                    type: ToastMessageType.SUCCESS
+				};
+
+                TOAST_UPDATES.set(toastData);
+            })
+            .catch((err) => {
+                let toastData = {
+					title: 'Error',
+					description: err,
+					type: ToastMessageType.ERROR
+				};
+
+                TOAST_UPDATES.set(toastData);
+            });
+    }
+
+	const backupDatabase = async () => {
+		invoke("trigger_database_backup", {})
+			.then(() => {
+				log("Backup started successfully");
+			})
+			.catch((err) => {
+				let toastData = {
+					title: 'Error',
+					description: err,
+					type: ToastMessageType.ERROR
+				};
+
+				TOAST_UPDATES.set(toastData);
+			});
+	}
 </script>
 
 <Sidebar.Menu>
@@ -106,6 +150,15 @@
 						</DropdownMenu.SubContent>
 					</DropdownMenu.Sub>
 				</DropdownMenu.Group>
+				<DropdownMenu.Separator />
+				<DropdownMenu.Item onSelect={authGoogleAccount}>
+					<ShieldCheck />
+					Authenticate Google Account
+				</DropdownMenu.Item>
+				<DropdownMenu.Item onSelect={backupDatabase}>
+					<ShieldCheck />
+					Backup Database
+				</DropdownMenu.Item>
 				<DropdownMenu.Separator />
 				<DropdownMenu.Item onSelect={exitApp}>
 					<Exit/>
