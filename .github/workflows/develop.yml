@@ -5,12 +5,17 @@ on:
     branches:
       - develop
 
+concurrency:
+  group: develop-updater-release
+  cancel-in-progress: false
+
 jobs:
   publish-tauri:
     permissions:
       contents: write
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         include:
           - platform: windows-latest
@@ -24,6 +29,27 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: lts/*
+
+      - name: Set develop updater version and endpoint
+        shell: bash
+        env:
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          node --input-type=module -e '
+            import fs from "node:fs";
+            const configPath = "src-tauri/tauri.conf.json";
+            const config = JSON.parse(fs.readFileSync(configPath, "utf8"));
+            const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(config.version);
+            if (!match || !/^\d+$/.test(process.env.GITHUB_RUN_NUMBER)) {
+              throw new Error("Expected a stable x.y.z app version and numeric GitHub run number");
+            }
+            const [, major, minor, patch] = match;
+            config.version = `${major}.${minor}.${Number(patch) + 1}-dev.${process.env.GITHUB_RUN_NUMBER}`;
+            config.plugins.updater.endpoint = [
+              "https://github.com/thakurabhiv/butterfly/releases/download/develop/latest.json"
+            ];
+            fs.writeFileSync(configPath, `${JSON.stringify(config, null, 2)}\n`);
+          '
 
       - uses: actions/setup-go@v5
         with:
@@ -91,9 +117,9 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
-          tagName: develop-${{ github.sha }}
-          releaseName: '${{ github.event.repository.name }}_develop_${{ github.sha }}'
-          releaseBody: 'Automated prerelease from the develop branch.'
+          tagName: develop
+          releaseName: '${{ github.event.repository.name }}_develop'
+          releaseBody: 'Rolling automated prerelease from the develop branch. The updater manifest is refreshed on each successful build.'
           releaseDraft: false
           prerelease: true
           includeUpdaterJson: true
