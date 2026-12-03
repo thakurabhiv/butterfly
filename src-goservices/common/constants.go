@@ -1,6 +1,9 @@
 package common
 
 import (
+	"os"
+	"path/filepath"
+
 	"github.com/johnfercher/maroto/v2/pkg/consts/align"
 	"github.com/johnfercher/maroto/v2/pkg/consts/border"
 	"github.com/johnfercher/maroto/v2/pkg/consts/fontstyle"
@@ -15,7 +18,7 @@ var (
 )
 
 var (
-	FontFolder   = "resources/fonts"
+	FontFolder   = resolveFontFolder()
 	fontStyleMap = map[string]fontstyle.Type{
 		"Regular":    fontstyle.Normal,
 		"Italic":     fontstyle.Italic,
@@ -24,6 +27,23 @@ var (
 	}
 	CustomFontsMap = make(map[string][]*entity.CustomFont)
 )
+
+func resolveFontFolder() string {
+	if resourceDir := os.Getenv("BUTTERFLY_RESOURCE_DIR"); resourceDir != "" {
+		fontDir := filepath.Join(resourceDir, "fonts")
+		if info, err := os.Stat(fontDir); err == nil && info.IsDir() {
+			return fontDir
+		}
+	}
+
+	for _, fontDir := range []string{"resources/fonts", "src-tauri/resources/fonts"} {
+		if info, err := os.Stat(fontDir); err == nil && info.IsDir() {
+			return fontDir
+		}
+	}
+
+	return "resources/fonts"
+}
 
 var (
 	CellFullBorderStyle = props.Cell{
