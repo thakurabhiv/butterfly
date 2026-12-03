@@ -6,7 +6,7 @@
 <div class="container relative flex-col items-center h-[calc(100vh-2.5rem)] justify-center grid">
     <Alert.Root class="w-96">
         <Wait class="size-4" />
-        <Alert.Title>In Development!</Alert.Title>
+        <Alert.Title>Currently In Development!</Alert.Title>
         <Alert.Description>Report coming soon</Alert.Description>
     </Alert.Root>
 </div>
