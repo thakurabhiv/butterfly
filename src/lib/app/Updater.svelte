@@ -4,6 +4,7 @@
 	import { check } from '@tauri-apps/plugin-updater';
 	import { relaunch } from '@tauri-apps/plugin-process';
 	import { toast } from 'svelte-sonner';
+	import { TOAST_UPDATES, ToastMessageType, type ToastMessage } from "$lib/utils/stores";
 	import * as AlertDialog from '$lib/components/ui/alert-dialog';
 
 	let availableUpdate = $state<Awaited<ReturnType<typeof check>>>(null);
@@ -36,9 +37,12 @@
 			await relaunch();
 		} catch (error) {
 			console.error('Failed to install update', error);
-			toast.error('Update installation failed', {
-				description: String(error)
-			});
+			let message: ToastMessage = {
+				type: ToastMessageType.ERROR,
+				title: 'Update installation failed',
+				description: String(error),
+			};
+			TOAST_UPDATES.set(message);
 		} finally {
 			installing = false;
 		}

@@ -4,6 +4,7 @@
     import Separator from "$lib/components/ui/separator/separator.svelte";
     import * as Breadcrumb from "$lib/components/ui/breadcrumb/index";
 	  import type { Component } from "svelte";
+    import Updater from "$lib/app/Updater.svelte";
 
     import { listen } from "@tauri-apps/api/event";
 	  import { TOAST_UPDATES, ToastMessageType } from "$lib/utils/stores";
@@ -25,6 +26,7 @@
     });
   </script>
   
+  <Updater />
   <Sidebar.Provider>
       <AppSidebar bind:component={FormComponent} bind:breadcrumbElements />
       <Sidebar.Inset class="h-screen">

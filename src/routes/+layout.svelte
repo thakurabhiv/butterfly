@@ -2,7 +2,6 @@
 	import '../app.css';
 	import { ModeWatcher } from "mode-watcher";
 	import { Toaster } from "$lib/components/ui/sonner/index";
-	import Updater from "$lib/app/Updater.svelte";
 	import { APP_UI_STATE, PDF_SERVICE_STATE } from "$lib/app/state.svelte";
 
 	import { onMount, tick } from "svelte";
@@ -33,6 +32,5 @@
 {#if stateLoaded}
 	<Toaster richColors={APP_UI_STATE.toastRichColors}/>
 	<ModeWatcher defaultMode={APP_UI_STATE.mode}/>
-	<Updater />
 {/if}
 {@render children()}

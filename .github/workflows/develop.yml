@@ -45,7 +45,7 @@ jobs:
             }
             const [, major, minor, patch] = match;
             config.version = `${major}.${minor}.${Number(patch) + 1}-dev.${process.env.GITHUB_RUN_NUMBER}`;
-            config.plugins.updater.endpoint = [
+            config.plugins.updater.endpoints = [
               "https://github.com/thakurabhiv/butterfly/releases/download/develop/latest.json"
             ];
             fs.writeFileSync(configPath, `${JSON.stringify(config, null, 2)}\n`);

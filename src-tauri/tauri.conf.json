@@ -46,7 +46,7 @@
   "plugins": {
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEFBREQ5RTIyNTk1QzgyMzcKUldRM2dseFpJcDdkcXN6R0pIZmFVbGJlYzcyRDlCLzVrL1ZQaUJ6ZFNNQVdPMFlTVnk1ZStYYksK",
-      "endpoint": [
+      "endpoints": [
         "https://github.com/thakurabhiv/butterfly/releases/latest/download/latest.json"
       ],
       "requireSignedVersion": true
