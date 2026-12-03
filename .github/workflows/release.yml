@@ -38,7 +38,7 @@ jobs:
       - run: npm ci
 
       - name: Verify Tauri CLI version
-        run: test "$(./node_modules/.bin/tauri --version)" = "tauri-cli 2.12.1"
+        run: test "$(./node_modules/.bin/tauri --version)" = "tauri-cli 2.13.0"
 
       - name: Install Linux dependencies
         if: runner.os == 'Linux'
