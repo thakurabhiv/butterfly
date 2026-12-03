@@ -30,7 +30,7 @@ var (
 
 func resolveFontFolder() string {
 	if resourceDir := os.Getenv("BUTTERFLY_RESOURCE_DIR"); resourceDir != "" {
-		fontDir := filepath.Join(resourceDir, "fonts")
+		fontDir := filepath.Join(resourceDir, "resources/fonts")
 		if info, err := os.Stat(fontDir); err == nil && info.IsDir() {
 			return fontDir
 		}
