@@ -34,7 +34,7 @@ jobs:
         shell: bash
         env:
           GITHUB_RUN_NUMBER: ${{ github.run_number }}
-          UPDATER_PUBKEY: ${{ vars.TAURI_UPDATER_PUBKEY }}
+          UPDATER_PUBKEY: ${{ secrets.TAURI_UPDATER_PUBKEY }}
         run: |
           node --input-type=module -e '
             import fs from "node:fs";
