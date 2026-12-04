@@ -20,8 +20,8 @@ jobs:
         include:
           - platform: windows-latest
             args: --bundles nsis
-          - platform: ubuntu-22.04
-            args: --bundles deb,appimage
+          # - platform: ubuntu-22.04
+          #   args: --bundles deb,appimage
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v4
