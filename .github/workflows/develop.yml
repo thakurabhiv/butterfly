@@ -20,8 +20,8 @@ jobs:
         include:
           - platform: windows-latest
             args: --bundles nsis
-          # - platform: ubuntu-22.04
-          #   args: --bundles deb,appimage
+          - platform: ubuntu-22.04
+            args: --bundles deb,appimage
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v4
@@ -34,6 +34,7 @@ jobs:
         shell: bash
         env:
           GITHUB_RUN_NUMBER: ${{ github.run_number }}
+          UPDATER_PUBKEY: ${{ vars.TAURI_UPDATER_PUBKEY }}
         run: |
           node --input-type=module -e '
             import fs from "node:fs";
@@ -43,11 +44,21 @@ jobs:
             if (!match || !/^\d+$/.test(process.env.GITHUB_RUN_NUMBER)) {
               throw new Error("Expected a stable x.y.z app version and numeric GitHub run number");
             }
+            const pubkey = process.env.UPDATER_PUBKEY?.trim();
+            const serverUrl = process.env.GITHUB_SERVER_URL;
+            const repository = process.env.GITHUB_REPOSITORY;
+            if (!pubkey || !Buffer.from(pubkey, "base64").toString("utf8").startsWith("untrusted comment: minisign public key:")) {
+              throw new Error("Set the GitHub Actions variable TAURI_UPDATER_PUBKEY to the Tauri updater public key");
+            }
+            if (!serverUrl || !repository) {
+              throw new Error("GitHub Actions did not provide the server URL and repository name");
+            }
+            const endpoint = new URL(`${serverUrl}/${repository}/releases/download/develop/latest.json`);
+            if (endpoint.protocol !== "https:") throw new Error("The updater endpoint must use HTTPS");
             const [, major, minor, patch] = match;
             config.version = `${major}.${minor}.${Number(patch) + 1}-dev.${process.env.GITHUB_RUN_NUMBER}`;
-            config.plugins.updater.endpoints = [
-              "https://github.com/thakurabhiv/butterfly/releases/download/develop/latest.json"
-            ];
+            config.plugins.updater.pubkey = pubkey;
+            config.plugins.updater.endpoints = [endpoint.toString()];
             fs.writeFileSync(configPath, `${JSON.stringify(config, null, 2)}\n`);
           '
 

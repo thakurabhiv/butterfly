@@ -10,6 +10,7 @@ dependencies = [
  "async-trait",
  "bigdecimal",
  "chrono",
+ "cron",
  "diesel",
  "diesel_migrations",
  "directories",

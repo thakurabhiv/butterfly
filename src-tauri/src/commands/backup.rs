@@ -13,6 +13,7 @@ use std::future::Future;
 use std::path::PathBuf;
 use std::pin::Pin;
 use std::process::{Command, Stdio};
+use std::str::FromStr;
 use tauri::{AppHandle, Emitter, Manager, Runtime, Wry};
 use tauri_plugin_opener::OpenerExt;
 use tauri_plugin_store::StoreExt;
@@ -154,6 +155,27 @@ pub fn auth_token_created(handle: tauri::AppHandle) -> anyhow::Result<bool, Stri
     }
 }
 
+#[tauri::command]
+pub fn get_next_backup_time(handle: tauri::AppHandle) -> Result<String, String> {
+    let cron_expression = {
+        let state = handle.state::<AppState>();
+        let app_state = state.lock().map_err(|err| err.to_string())?;
+        app_state
+            .backup
+            .as_ref()
+            .map(|backup| backup.cron.clone())
+            .ok_or_else(|| "Database backup is not configured".to_string())?
+    };
+
+    let schedule = cron::Schedule::from_str(&cron_expression)
+        .map_err(|err| format!("Invalid backup schedule: {}", err))?;
+    schedule
+        .upcoming(Local)
+        .next()
+        .map(|next| next.to_rfc3339())
+        .ok_or_else(|| "No upcoming backup is scheduled".to_string())
+}
+
 pub async fn setup_auto_backup(
     app_handle: tauri::AppHandle,
 ) -> Result<(), Box<dyn std::error::Error>> {
@@ -176,7 +198,7 @@ pub async fn setup_auto_backup(
 
     log::debug!("Cron expression: {}", cron_expression);
 
-    let backup_job = Job::new_async(cron_expression.as_str(), move |uuid, _l| {
+    let backup_job = Job::new_async_tz(cron_expression.as_str(), Local, move |uuid, _l| {
         let app_handle = app_handle_for_job.clone();
         Box::pin(async move {
             if let Err(err) = app_handle.emit("backup-started", uuid.to_string()) {

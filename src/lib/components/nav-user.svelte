@@ -14,12 +14,46 @@
 	import { TOAST_UPDATES, type ToastMessage, ToastMessageType } from '$lib/utils/stores';
 
     import { invoke } from '@tauri-apps/api/core';
+	import { getVersion } from '@tauri-apps/api/app';
+	import { onMount } from 'svelte';
 
 	import { exit, relaunch } from "@tauri-apps/plugin-process";
 	import { log } from "$lib/utils/common";
 
 	let { user }: { user: { name: string; email: string; avatar: string } } = $props();
 	const sidebar = useSidebar();
+	let nextBackupTime = $state('Loading schedule...');
+	let appVersion = $state('');
+
+	const refreshNextBackupTime = async () => {
+		try {
+			const nextRun = await invoke<string>('get_next_backup_time');
+			const date = new Intl.DateTimeFormat('en-GB', {
+				day: '2-digit',
+				month: 'long',
+				year: 'numeric'
+			}).format(new Date(nextRun));
+			const time = new Intl.DateTimeFormat('en-US', {
+				hour: '2-digit',
+				minute: '2-digit',
+				hour12: true
+			}).format(new Date(nextRun));
+			nextBackupTime = `${date} ${time}`;
+		} catch {
+			nextBackupTime = 'Schedule unavailable';
+		}
+	};
+
+	onMount(() => {
+		void refreshNextBackupTime();
+		void getVersion().then((version) => {
+			appVersion = version;
+		}).catch(() => {
+			appVersion = '';
+		});
+		const interval = setInterval(refreshNextBackupTime, 60_000);
+		return () => clearInterval(interval);
+	});
 
 	const logout = () => {
 		LOGIN_STATE.isLoggedIn = false;
@@ -38,16 +72,17 @@
             .then(() => {
                 let toastData = {
                     title: 'Success',
-					description: `Success`,
+					description: `Google account authenticated successfully. You can now backup your database.`,
                     type: ToastMessageType.SUCCESS
 				};
 
                 TOAST_UPDATES.set(toastData);
             })
             .catch((err) => {
+				log(`Error authenticating Google account: ${err}`, "error");
                 let toastData = {
 					title: 'Error',
-					description: err,
+					description: `Failed to authenticate Google account. Please try again.`,
 					type: ToastMessageType.ERROR
 				};
 
@@ -100,6 +135,10 @@
 				align="end"
 				sideOffset={4}
 			>
+				{#if appVersion}
+					<div class="px-2 py-1.5 text-xs text-muted-foreground">Version v{appVersion}</div>
+					<DropdownMenu.Separator />
+				{/if}
 				<!-- <DropdownMenu.Label class="p-0 font-normal">
 					<div class="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
 						<Avatar.Root class="h-8 w-8 rounded-lg">
@@ -157,7 +196,10 @@
 				</DropdownMenu.Item>
 				<DropdownMenu.Item onSelect={backupDatabase}>
 					<ShieldCheck />
-					Backup Database
+					<div class="flex flex-col">
+						<span>Backup Database</span>
+						<span class="text-xs text-muted-foreground">Next: {nextBackupTime}</span>
+					</div>
 				</DropdownMenu.Item>
 				<DropdownMenu.Separator />
 				<DropdownMenu.Item onSelect={exitApp}>
