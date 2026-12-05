@@ -15,11 +15,6 @@
 
 	// This is sample data.
 	const data = {
-		user: {
-			name: "Shubham Traders",
-			email: "Usha Vilas Naik",
-			avatar: userIcon,
-		},
 		teams: [
 			{
 				name: "Acme Inc",
@@ -106,6 +101,8 @@
 </script>
 
 <script lang="ts">
+	import { onMount } from "svelte";
+	import { invoke } from "@tauri-apps/api/core";
 	import NavMain from "$lib/components/nav-main.svelte";
 	// import NavProjects from "$lib/components/nav-projects.svelte";
 	import NavUser from "$lib/components/nav-user.svelte";
@@ -120,6 +117,47 @@
 		breadcrumbElements = $bindable(),
 		...restProps
 	}: ComponentProps<typeof Sidebar.Root> & {  component: Component, breadcrumbElements: string[] } = $props();
+	let user = $state({
+		name: "Buisness Name",
+		email: "Buisness Owner Name",
+		avatar: userIcon,
+	});
+
+	onMount(() => {
+		let iconUrl: string | undefined;
+
+		void invoke<Array<{
+			first_name: string;
+			middle_name: string | null;
+			last_name: string;
+			legal_business_name: string;
+			icon: number[] | null;
+	}>>("find_all_branch_owner_details")
+			.then((owners) => {
+				const owner = owners[0];
+				if (!owner) return;
+
+				const fullName = [owner.first_name, owner.middle_name, owner.last_name]
+					.filter((part) => part?.trim())
+					.join(" ");
+
+				user = {
+					name: owner.legal_business_name?.trim() || user.name,
+					email: fullName || user.email,
+					avatar: user.avatar,
+				};
+
+				if (owner.icon?.length) {
+					iconUrl = URL.createObjectURL(new Blob([new Uint8Array(owner.icon)], { type: "image/*" }));
+					user.avatar = iconUrl;
+				}
+			})
+			.catch(() => {});
+
+		return () => {
+			if (iconUrl) URL.revokeObjectURL(iconUrl);
+		};
+	});
 </script>
 
 <Sidebar.Root bind:ref {collapsible} {...restProps}>
@@ -131,7 +169,7 @@
 		<!-- <NavProjects projects={data.projects} /> -->
 	</Sidebar.Content>
 	<Sidebar.Footer>
-		<NavUser user={data.user} />
+		<NavUser user={user} />
 	</Sidebar.Footer>
 	<Sidebar.Rail />
 </Sidebar.Root>
