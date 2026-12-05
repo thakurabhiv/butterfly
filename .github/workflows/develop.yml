@@ -5,12 +5,17 @@ on:
     branches:
       - develop
 
+concurrency:
+  group: develop-updater-release
+  cancel-in-progress: false
+
 jobs:
   publish-tauri:
     permissions:
       contents: write
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         include:
           - platform: windows-latest
@@ -25,6 +30,38 @@ jobs:
         with:
           node-version: lts/*
 
+      - name: Set develop updater version and endpoint
+        shell: bash
+        env:
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
+          UPDATER_PUBKEY: ${{ secrets.TAURI_UPDATER_PUBKEY }}
+        run: |
+          node --input-type=module -e '
+            import fs from "node:fs";
+            const configPath = "src-tauri/tauri.conf.json";
+            const config = JSON.parse(fs.readFileSync(configPath, "utf8"));
+            const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(config.version);
+            if (!match || !/^\d+$/.test(process.env.GITHUB_RUN_NUMBER)) {
+              throw new Error("Expected a stable x.y.z app version and numeric GitHub run number");
+            }
+            const pubkey = process.env.UPDATER_PUBKEY?.trim();
+            const serverUrl = process.env.GITHUB_SERVER_URL;
+            const repository = process.env.GITHUB_REPOSITORY;
+            if (!pubkey || !Buffer.from(pubkey, "base64").toString("utf8").startsWith("untrusted comment: minisign public key:")) {
+              throw new Error("Set the GitHub Actions variable TAURI_UPDATER_PUBKEY to the Tauri updater public key");
+            }
+            if (!serverUrl || !repository) {
+              throw new Error("GitHub Actions did not provide the server URL and repository name");
+            }
+            const endpoint = new URL(`${serverUrl}/${repository}/releases/download/develop/latest.json`);
+            if (endpoint.protocol !== "https:") throw new Error("The updater endpoint must use HTTPS");
+            const [, major, minor, patch] = match;
+            config.version = `${major}.${minor}.${Number(patch) + 1}-dev.${process.env.GITHUB_RUN_NUMBER}`;
+            config.plugins.updater.pubkey = pubkey;
+            config.plugins.updater.endpoints = [endpoint.toString()];
+            fs.writeFileSync(configPath, `${JSON.stringify(config, null, 2)}\n`);
+          '
+
       - uses: actions/setup-go@v5
         with:
           go-version: '1.22.2'
@@ -38,7 +75,7 @@ jobs:
       - run: npm ci
 
       - name: Verify Tauri CLI version
-        run: test "$(./node_modules/.bin/tauri --version)" = "tauri-cli 2.12.1"
+        run: test "$(./node_modules/.bin/tauri --version)" = "tauri-cli 2.13.0"
 
       - name: Install Linux dependencies
         if: runner.os == 'Linux'
@@ -91,9 +128,9 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
-          tagName: develop-${{ github.sha }}
-          releaseName: '${{ github.event.repository.name }}_develop_${{ github.sha }}'
-          releaseBody: 'Automated prerelease from the develop branch.'
+          tagName: develop
+          releaseName: '${{ github.event.repository.name }}_develop'
+          releaseBody: 'Rolling automated prerelease from the develop branch. The updater manifest is refreshed on each successful build.'
           releaseDraft: false
           prerelease: true
           includeUpdaterJson: true

@@ -40,6 +40,16 @@
     ],
     "externalBin": [
       "binaries/goservices"
-    ]
+    ],
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "pubkey",
+      "endpoints": [
+        "https://example.com"
+      ],
+      "requireSignedVersion": true
+    }
   }
 }

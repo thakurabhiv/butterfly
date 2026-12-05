@@ -1,0 +1,12 @@
+{
+	"$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+    "identifier": "com.butterfly",
+	"bundle": {
+		"resources": ["resources/fonts", "libs"],
+		"windows": {
+			"nsis": {
+				"installerHooks": "packaging/windows/nsis-hooks.nsh"
+			}
+		}
+	}
+}
