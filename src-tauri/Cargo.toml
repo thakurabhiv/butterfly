@@ -1,6 +1,6 @@
 [package]
 name = "Butterfly"
-version = "0.1.0"
+version = "0.1.1"
 description = "Sales application"
 authors = ["abhishekvthakur.work@gmail.com"]
 license = ""
