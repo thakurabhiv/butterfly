@@ -508,22 +508,41 @@
     let invoiceName = $state("");
     let invoicePDFBlob: Blob = $state(null as unknown as Blob);
     const openInvoice = async () => {
-        const invoicePayload = await buildInvoicePayload();
+        // const invoicePayload = await buildInvoicePayload();
 
-        getInvoicePDF(invoicePayload)
-            .then((value) => {
+        // getInvoicePDF(invoicePayload)
+        //     .then((value) => {
+        //         openInvoiceDialog = true;
+        //         // wait for 200ms, for smooth animation of sheet 
+        //         time(250).then(() => invoicePDFBlob = value);      
+        //     })
+        //     .catch((reason: any) => {
+        //         const errMsg = reason && Object.hasOwn(reason, "error") ? reason.error : reason;
+
+        //         const toastMessage: ToastMessage = {
+		// 			title: 'Error',
+		// 			description: `Unable to generate invoice, error: ${errMsg}`,
+		// 			type: ToastMessageType.ERROR,
+		// 		};
+        //         TOAST_UPDATES.set(toastMessage);
+        //     });
+
+        invoke<ArrayBuffer>("generate_pdf")
+            .then((pdfBuffer) => {
+                const blob = new Blob([pdfBuffer], { type: "application/pdf" });
+
                 openInvoiceDialog = true;
                 // wait for 200ms, for smooth animation of sheet 
-                time(250).then(() => invoicePDFBlob = value);      
+                time(250).then(() => invoicePDFBlob = blob);
             })
             .catch((reason: any) => {
                 const errMsg = reason && Object.hasOwn(reason, "error") ? reason.error : reason;
 
                 const toastMessage: ToastMessage = {
-					title: 'Error',
-					description: `Unable to generate invoice, error: ${errMsg}`,
-					type: ToastMessageType.ERROR,
-				};
+                    title: 'Error',
+                    description: `Unable to generate invoice, error: ${errMsg}`,
+                    type: ToastMessageType.ERROR,
+                };
                 TOAST_UPDATES.set(toastMessage);
             });
     };

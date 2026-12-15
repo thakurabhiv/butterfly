@@ -77,6 +77,7 @@ pub fn run() {
             commands::common::save_app_ui_mode,
             commands::common::open_dialog_for_file_save,
             commands::common::write_file_content,
+            commands::invoice_generation::generate_pdf,
             commands::backup::authenticate_google_account_for_backup,
             commands::backup::get_next_backup_time,
             commands::backup::trigger_database_backup,
