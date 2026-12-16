@@ -508,7 +508,7 @@
     let invoiceName = $state("");
     let invoicePDFBlob: Blob = $state(null as unknown as Blob);
     const openInvoice = async () => {
-        // const invoicePayload = await buildInvoicePayload();
+        const invoicePayload = await buildInvoicePayload();
 
         // getInvoicePDF(invoicePayload)
         //     .then((value) => {
@@ -527,7 +527,7 @@
         //         TOAST_UPDATES.set(toastMessage);
         //     });
 
-        invoke<ArrayBuffer>("generate_pdf")
+        invoke<ArrayBuffer>("generate_pdf", { jsonData: JSON.stringify(invoicePayload) })
             .then((pdfBuffer) => {
                 const blob = new Blob([pdfBuffer], { type: "application/pdf" });
 
@@ -537,6 +537,7 @@
             })
             .catch((reason: any) => {
                 const errMsg = reason && Object.hasOwn(reason, "error") ? reason.error : reason;
+                console.log(errMsg);
 
                 const toastMessage: ToastMessage = {
                     title: 'Error',

@@ -47,7 +47,7 @@ flate2 = "1.0"
 filepath = "0.2.0"
 typst = "0.13"
 typst-pdf = "0.13"
-typst-as-lib = "0.13"
+typst-as-lib = { version = "0.13", features = ["packages"] }
 typst-assets = { version = "0.13", features = ["fonts"] }
 derive_typst_intoval = "0.5"
 
