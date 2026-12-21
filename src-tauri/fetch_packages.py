@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+import os
+import re
+import tarfile
+import urllib.request
+from io import BytesIO
+from pathlib import Path
+
+DEST_ROOT = Path("packages")
+IMPORT_RE = re.compile(r'@preview/([a-zA-Z0-9_-]+):([0-9]+\.[0-9]+\.[0-9]+)')
+
+def gather_packages_from_template() -> set[tuple[str, str]]:
+    packages: set[tuple[str, str]] = set()
+    for template in Path("templates").glob("*.typ"):
+        content = template.read_text(encoding="utf-8", errors="ignore")
+        packages.update(IMPORT_RE.findall(content))
+    return packages
+
+
+def download_and_resolve(name: str, version: str, visited: set[tuple[str, str]]) -> None:
+    if (name, version) in visited:
+        return
+    visited.add((name, version))
+
+    dest_dir = DEST_ROOT / "preview" / name / version
+
+    if not dest_dir.exists():
+        url = f"https://packages.typst.org/preview/{name}-{version}.tar.gz"
+        print(f"Downloading @preview/{name}:{version}...")
+        dest_dir.mkdir(parents=True, exist_ok=True)
+        with urllib.request.urlopen(url) as resp:
+            data = resp.read()
+        with tarfile.open(fileobj=BytesIO(data), mode="r:gz") as tar:
+            tar.extractall(path=dest_dir, filter="data")
+    else:
+        print(f"Already cached @preview/{name}:{version}")
+
+    # Scan all extracted .typ files for transitive @preview imports
+    discovered: set[tuple[str, str]] = set()
+    for typ_file in dest_dir.rglob("*.typ"):
+        content = typ_file.read_text(encoding="utf-8", errors="ignore")
+        for dep_name, dep_version in IMPORT_RE.findall(content):
+            discovered.add((dep_name, dep_version))
+
+    for dep_name, dep_version in sorted(discovered):
+        download_and_resolve(dep_name, dep_version, visited)
+
+
+if __name__ == "__main__":
+    seen: set[tuple[str, str]] = set()
+    packages = gather_packages_from_template()
+    for pkg_name, pkg_ver in sorted(packages):
+        download_and_resolve(pkg_name, pkg_ver, seen)
+    print(f"Done! {len(seen)} total package(s) ready in ./{DEST_ROOT}")

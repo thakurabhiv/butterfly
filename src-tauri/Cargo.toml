@@ -27,7 +27,6 @@ tauri-plugin-opener = "2.7.3"
 tauri-plugin-shell = "2.6.0"
 diesel = { version = "2.1.0", features = ["mysql", "chrono", "bigdecimal"] }
 diesel_migrations = "2.1.0"
-dotenvy = "0.15"
 chrono = { version = "0.4", features = ["serde"] }
 cron = "0.12.1"
 bigdecimal = { version = "0.4.2", features = ["serde"] }
@@ -45,11 +44,9 @@ tauri-plugin-store = "2.5.1"
 anyhow = "1.0"
 flate2 = "1.0"
 filepath = "0.2.0"
-typst = "0.13"
-typst-pdf = "0.13"
-typst-as-lib = { version = "0.13", features = ["packages"] }
-typst-assets = { version = "0.13", features = ["fonts"] }
-derive_typst_intoval = "0.5"
+typst = "0.15.1"
+typst-pdf = "0.15.1"
+include_dir = "0.7.4"
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-single-instance = "2.5.5"

@@ -7,6 +7,7 @@ mod models;
 mod schema;
 mod state;
 mod utils;
+mod typst;
 
 use state::AppState;
 use tauri::Manager;
