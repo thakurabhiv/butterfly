@@ -4,6 +4,9 @@ use crate::typst::typst_world;
 
 static FONT_DATA: &[&[u8]] = &[
     include_bytes!("../../resources/fonts/Roboto/Roboto-Regular.ttf"),
+    include_bytes!("../../resources/fonts/Roboto/Roboto-Bold.ttf"),
+    include_bytes!("../../resources/fonts/Roboto/Roboto-Italic.ttf"),
+    include_bytes!("../../resources/fonts/Roboto/Roboto-BoldItalic.ttf"),
 ];
 
 pub struct TypstCompiler {

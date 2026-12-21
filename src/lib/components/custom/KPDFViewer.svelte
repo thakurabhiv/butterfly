@@ -55,7 +55,7 @@
 	}
 
 	const start = (pdfBlob: Blob) => {
-		isLoading = true;
+		// isLoading = true;
 		pages = [];
 
 		pdfBlob.arrayBuffer()
@@ -63,7 +63,7 @@
 				loadPDF(buffer)
 			})
 			.catch((reason) => {
-				isLoading = false;
+				// isLoading = false;
 				console.log(reason);
 			})
 	}
@@ -83,13 +83,13 @@
 				startRendering()
 			});
 		}).catch((reason) => {
-			isLoading = false;
+			// isLoading = false;
 			console.log(reason);
 		});
 	}
 
 	const startRendering = async () => {
-		isLoading = true;
+		// isLoading = true;
 		try {
 			const renderTasks = [];
 
@@ -111,7 +111,7 @@
 		} catch (reason) {
 			console.log(reason);
 		} finally {
-			isLoading = false;
+			// isLoading = false;
 		}
 	}
 

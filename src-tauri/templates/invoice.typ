@@ -189,14 +189,15 @@
         column-gutter: 12pt,
         align: top,
         [
-          #tiaoma.qrcode("This is the qr code", width: 116pt)
+          #if inv.branch_owner.upi_id != none {
+            let qr_str = "upi://pay?pa=" + inv.branch_owner.upi_id + "&am=" + str(inv.all_total.amount) + "&cu=INR"
+            tiaoma.qrcode(qr_str, width: 116pt)
+          } else {
+            rect(width: 116pt, height: 116pt, stroke: rule)[
+              #align(center + horizon)[#text(size: 7.5pt)[UPI QR]]
+            ]
+          }
         ],
-        // rect(width: 116pt, height: 116pt, stroke: rule)[
-        //   #tiaoma.qrcode("This is the qr code", width: 116pt)
-        // ],
-        // rect(width: 116pt, height: 116pt, stroke: rule)[
-        //   #align(center + horizon)[#text(size: 7.5pt)[UPI QR]]
-        // ],
         [
           Name: #inv.branch_owner.account_holder_name #linebreak()
           Bank Name: #inv.branch_owner.bank_name #linebreak()

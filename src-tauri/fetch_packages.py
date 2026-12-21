@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-import os
 import re
+import shutil
 import tarfile
 import urllib.request
 from io import BytesIO
@@ -46,9 +46,26 @@ def download_and_resolve(name: str, version: str, visited: set[tuple[str, str]])
         download_and_resolve(dep_name, dep_version, visited)
 
 
+def remove_unused_packages(used_packages: set[tuple[str, str]]) -> None:
+    preview_dir = DEST_ROOT / "preview"
+    if not preview_dir.exists():
+        return
+
+    for package_dir in preview_dir.iterdir():
+        if not package_dir.is_dir():
+            continue
+        for version_dir in package_dir.iterdir():
+            if version_dir.is_dir() and (package_dir.name, version_dir.name) not in used_packages:
+                print(f"Removing unused @preview/{package_dir.name}:{version_dir.name}")
+                shutil.rmtree(version_dir)
+        if not any(package_dir.iterdir()):
+            package_dir.rmdir()
+
+
 if __name__ == "__main__":
     seen: set[tuple[str, str]] = set()
     packages = gather_packages_from_template()
     for pkg_name, pkg_ver in sorted(packages):
         download_and_resolve(pkg_name, pkg_ver, seen)
+    remove_unused_packages(seen)
     print(f"Done! {len(seen)} total package(s) ready in ./{DEST_ROOT}")
