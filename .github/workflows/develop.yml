@@ -69,7 +69,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
 
       - uses: actions/setup-python@v5
-          with:
+        with:
             python-version: '3.x'
 
       - uses: swatinem/rust-cache@v2
