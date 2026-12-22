@@ -122,8 +122,6 @@ impl World for MinimalWorld {
             ));
             path.push(id.vpath().get_without_slash());
 
-            println!("id.vpath().get_without_slash(): {}", id.vpath().get_without_slash());
-
             let embedded_file = PACKAGES
                 .get_file(&path)
                 .ok_or_else(|| FileError::Package(PackageError::NotFound(spec.clone())))?;

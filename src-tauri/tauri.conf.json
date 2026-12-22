@@ -6,8 +6,8 @@
   "build": {
     "frontendDist": "../build",
     "devUrl": "http://localhost:5173",
-    "beforeDevCommand": "go build -C src-goservices -tags=jsoniter -o ../src-tauri/binaries/goservices . && node scripts/appendTargetTriple.mjs goservices && npm run dev",
-    "beforeBuildCommand": "go build -C src-goservices -ldflags=-s -tags=jsoniter -o ../src-tauri/binaries/goservices . && node scripts/appendTargetTriple.mjs goservices && npm run build"
+    "beforeDevCommand": "python ./scripts/fetch_packages.py && npm run dev",
+    "beforeBuildCommand": "python ./scripts/fetch_packages.py && npm run build"
   },
   "app": {
     "windows": [
@@ -34,12 +34,6 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ],
-    "resources": [
-      "resources/fonts"
-    ],
-    "externalBin": [
-      "binaries/goservices"
     ],
     "createUpdaterArtifacts": true
   },

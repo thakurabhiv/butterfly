@@ -6,12 +6,12 @@ import urllib.request
 from io import BytesIO
 from pathlib import Path
 
-DEST_ROOT = Path("packages")
+DEST_ROOT = Path("./src-tauri/packages")
 IMPORT_RE = re.compile(r'@preview/([a-zA-Z0-9_-]+):([0-9]+\.[0-9]+\.[0-9]+)')
 
 def gather_packages_from_template() -> set[tuple[str, str]]:
     packages: set[tuple[str, str]] = set()
-    for template in Path("templates").glob("*.typ"):
+    for template in Path("src-tauri/templates").glob("*.typ"):
         content = template.read_text(encoding="utf-8", errors="ignore")
         packages.update(IMPORT_RE.findall(content))
     return packages

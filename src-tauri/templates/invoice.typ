@@ -2,7 +2,6 @@
 #import "@preview/tiaoma:0.4.0"
 
 #let inv = json("data.json")
-// #let inv = json(bytes(sys.inputs.data))
 
 #let navy = rgb("#32366b")
 #let rule = 0.6pt + rgb("#4a4a4a")
@@ -25,6 +24,14 @@
   }
   [#sym.rupee #grouped.#decimals]
 }
+#let summary-stroke = (
+  top: rule,
+  bottom: rule,
+  left: none,
+  right: none,
+)
+
+#let border-inset = 1cm
 
 #set page(
   paper: "a4",
@@ -33,11 +40,17 @@
     #set text(size: 9pt, fill: rgb("#222222"))
     Page #counter(page).display()/#counter(page).final().first()
   ],
+  background: rect(
+    width: 100% - 2 * border-inset,
+    height: 100% - 2 * border-inset,
+    stroke: 0.4pt + black,
+  ),
+
 )
 
 #set text(font: ("Roboto", "Noto Sans"), size: 9pt, fill: rgb("#111111"))
 
-#block(width: 100%, stroke: rule, inset: 0pt)[
+#block(width: 100%, stroke: (bottom: rule), inset: 0pt)[
   #set block(spacing: 0pt)
 
   #block(width: 100%, stroke: (bottom: rule), inset: 5pt)[
@@ -89,7 +102,7 @@
     ],
   )
 
-  #block(width: 100%, stroke: (bottom: rule), inset: (x: 6pt, y: 6pt))[
+  #block(width: 100%, inset: (x: 6pt, y: 6pt))[
     Vendor Details: #linebreak()
     #text(weight: "bold")[#inv.vendor.vendor_name] #linebreak()
     GSTIN: #inv.vendor.gstin #linebreak()
@@ -140,43 +153,48 @@
       [#align(right)[#money(item.amount)]],
     )).flatten(),
 
-    table.cell(colspan: 3, align: right, stroke: (top: rule, bottom: rule))[
+    table.cell(colspan: 2, align: right, stroke: summary-stroke)[
       #text(style: "italic", weight: "bold")[Total]
     ],
-    table.cell(align: right, stroke: (top: rule, bottom: rule))[
+    table.cell(colspan: 1, stroke: summary-stroke)[],
+    table.cell(align: right, stroke: summary-stroke)[
       #text(weight: "bold")[#inv.total.no_of_bags]
     ],
-    table.cell(align: right, stroke: (top: rule, bottom: rule))[
+    table.cell(align: right, stroke: summary-stroke)[
       #text(weight: "bold")[#inv.total.quantity]
     ],
-    table.cell(colspan: 2, stroke: (top: rule, bottom: rule))[],
-    table.cell(align: right, stroke: (top: rule, bottom: rule))[
+    table.cell(colspan: 2, stroke: summary-stroke)[],
+    table.cell(align: right, stroke: summary-stroke)[
       #text(weight: "bold")[#money(inv.total.amount)]
     ],
 
     ..inv.gst_charges.map(row => (
-      table.cell(colspan: 7, align: center, stroke: (top: rule, bottom: rule))[
+      table.cell(colspan: 2, align: right, stroke: summary-stroke)[
         #text(style: "italic", weight: "bold")[#row.name (#row.percent%)]
       ],
-      table.cell(align: right, stroke: (top: rule, bottom: rule))[
-        #text(weight: "bold")[#money(row.amount)]
-      ],
-    )).flatten(),
-    ..inv.other_charges.map(row => (
-      table.cell(colspan: 7, align: center, stroke: (top: rule, bottom: rule))[
-        #text(style: "italic", weight: "bold")[#row.name]
-      ],
-      table.cell(align: right, stroke: (top: rule, bottom: rule))[
+      table.cell(colspan: 5, stroke: summary-stroke)[],
+      table.cell(align: right, stroke: summary-stroke)[
         #text(weight: "bold")[#money(row.amount)]
       ],
     )).flatten(),
 
-    table.cell(colspan: 7, align: center, stroke: (top: rule, bottom: rule))[
+    ..inv.other_charges.map(row => (
+      table.cell(colspan: 2, align: right, stroke: summary-stroke)[
+        #text(style: "italic", weight: "bold")[#row.name]
+      ],
+      table.cell(colspan: 5, stroke: summary-stroke)[],
+      table.cell(align: right, stroke: summary-stroke)[
+        #text(weight: "bold")[#money(row.amount)]
+      ],
+    )).flatten(),
+
+    table.cell(colspan: 2, align: right, stroke: summary-stroke)[
       #text(style: "italic", weight: "bold")[#inv.all_total.product_name]
     ],
-    table.cell(align: right, stroke: (top: rule, bottom: rule))[
+    table.cell(colspan: 5, stroke: summary-stroke)[],
+    table.cell(align: right, stroke: summary-stroke)[
       #text(weight: "bold")[#money(inv.all_total.amount)]
-    ],
+    ]
   )
 
   #grid(

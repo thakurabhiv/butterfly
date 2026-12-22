@@ -12,7 +12,7 @@ import type {
 	TaxDetailsType
 } from '$lib/utils/schemas';
 import type { InvoiceDetailsSchema } from '$lib/utils/schemas';
-import { APP_UI_STATE, PDF_SERVICE_STATE } from '$lib/app/state.svelte';
+import { APP_UI_STATE } from '$lib/app/state.svelte';
 
 const AMOUNT_FORMATTER = new Intl.NumberFormat('en-in', {
 	style: 'currency',
@@ -170,54 +170,6 @@ export const time = (millis: number): Promise<void> => {
 
 export const log = (msg: string, logType: LogType = 'info'): Promise<any> => {
 	return invoke('log', { msg, logType });
-};
-
-export const loadFontForGoService = async () => {
-	const goServiceURL = getGoServiceURL();
-	const url = `${goServiceURL}/loadFont/Roboto/ttf`;
-
-	for (let attempt = 0; attempt < 20; attempt++) {
-		try {
-			const response = await fetch(url, { method: 'GET' });
-			const responseText = await response.text();
-
-			if (!response.ok && response.status !== 304) {
-				log(`Error while loading font (${response.status}): ${responseText}`, 'error');
-				return;
-			}
-
-			log(`Load font response: ${responseText}\n`);
-			return;
-		} catch (error) {
-			if (attempt === 19) {
-				log(`Error while loading font after retries: ${error}`, 'error');
-				return;
-			}
-
-			await time(250);
-		}
-	}
-};
-
-export const getInvoicePDF = (payload: { [key: string]: any }): Promise<Blob> => {
-	const goServiceURL = getGoServiceURL();
-	const pdfUrl = `${goServiceURL}/invoicePdf`;
-
-	return new Promise((resolve, reject) => {
-		sendRequest(pdfUrl, 'POST', JSON.stringify(payload))
-			.then((response: Response) => {
-				if (response.ok) {
-					response.blob().then(resolve);
-				} else {
-					response.json().then(reject);
-				}
-			})
-			.catch(reject);
-	});
-};
-
-const getGoServiceURL = () => {
-	return `http://127.0.0.1:${PDF_SERVICE_STATE.port}`;
 };
 
 const sendRequest = async (

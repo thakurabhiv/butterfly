@@ -22,11 +22,9 @@
     	debounceWrapper,
     	formatAmount,
     	getFormattedDateString,
-    	loadFontForGoService,
     	log,
     	removeEmptyFields,
         buildInvoiceData,
-        getInvoicePDF,
 		time
     } from '$lib/utils/common';
     import type {
@@ -46,9 +44,7 @@
     	VendorDetailsSchema,
     	getInitialObject
     } from '$lib/utils/schemas';
-    import { SideCarStatusCode, startSidecar, type SideCarStatus } from '$lib/utils/sideCar';
     import { TOAST_UPDATES, type ToastMessage, ToastMessageType } from '$lib/utils/stores';
-	import { PDF_SERVICE_STATE } from '../state.svelte';
 
     let financialYears: { label: string, value: string }[] = $state([]);
     let financialYearPlaceHolder = "Financial Year";
@@ -354,27 +350,6 @@
         setupFY();
         setupInvoiceDate();
         loadBranchOwnerDetails();
-
-        const sidecarName = PDF_SERVICE_STATE.name;
-        const args = ["--port", `${PDF_SERVICE_STATE.port}`];
-        // start sidecar
-        startSidecar(sidecarName as string, args)
-            .then((status: SideCarStatus) => {
-                if (status.code == SideCarStatusCode.OK) {
-                    log(`Sidecar ${sidecarName} started with process id ${status.pid}\n`);
-                    loadFontForGoService();
-                } else if (status.code == SideCarStatusCode.ALREADY_STARTED) {
-                    log(`Sidecar ${sidecarName} already started with process id ${status.pid}\n`);
-                }
-            })
-            .catch((err) => {
-                const toastMessage: ToastMessage = {
-                    title: "Error",
-                    description: err,
-                    type: ToastMessageType.ERROR
-                }
-                TOAST_UPDATES.set(toastMessage);
-            });
     }
 
     const calculateTaxableAmount = () => {

@@ -41,12 +41,6 @@ impl Database {
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone)]
-pub struct Sidecar {
-    pub name: String,
-    pub port: u16,
-}
-
-#[derive(Debug, Deserialize, Serialize, Clone)]
 pub struct UI {
     pub mode: String,
     pub toast_rich_colors: bool,
@@ -63,7 +57,6 @@ pub struct Backup {
 #[derive(Debug, Deserialize, Serialize, Clone)]
 pub struct Config {
     pub database: Database,
-    pub sidecar: Sidecar,
     pub ui: UI,
     pub backup: Option<Backup>,
 }
