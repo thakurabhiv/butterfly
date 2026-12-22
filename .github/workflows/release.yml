@@ -67,10 +67,6 @@ jobs:
             fs.appendFileSync(process.env.GITHUB_OUTPUT, `version=${version}\ntag=v${version}\n`);
           '
 
-      - uses: actions/setup-go@v5
-        with:
-          go-version: '1.22.2'
-
       - uses: dtolnay/rust-toolchain@stable
 
       - uses: actions/setup-python@v5
