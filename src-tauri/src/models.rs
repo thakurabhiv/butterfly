@@ -231,6 +231,49 @@ pub struct InvoiceDetailsWithProduct {
     pub product_detail: ProductDetail,
 }
 
+#[derive(Serialize, Debug)]
+pub struct SalesRegisterRow {
+    pub invoice_id: i32,
+    pub invoice_number: String,
+    pub invoice_date: Option<NaiveDateTime>,
+    pub financial_year: String,
+    pub vendor_name: String,
+    pub vendor_state: String,
+    pub amount: BigDecimal,
+    pub pkg_charges: Option<BigDecimal>,
+    pub taxable_amount: Option<BigDecimal>,
+    pub tax1: Option<BigDecimal>,
+    pub tax2: Option<BigDecimal>,
+    pub tax3: Option<BigDecimal>,
+    pub total_amount: Option<BigDecimal>,
+}
+
+#[derive(QueryableByName, Serialize, Debug)]
+pub struct ProductSalesReportRow {
+    #[diesel(sql_type = diesel::sql_types::Integer)]
+    pub product_id: i32,
+    #[diesel(sql_type = diesel::sql_types::Text)]
+    pub product_name: String,
+    #[diesel(sql_type = diesel::sql_types::Text)]
+    pub hsn_sac: String,
+    #[diesel(sql_type = diesel::sql_types::BigInt)]
+    pub quantity: i64,
+    #[diesel(sql_type = diesel::sql_types::BigInt)]
+    pub no_of_bags: i64,
+    #[diesel(sql_type = diesel::sql_types::Numeric)]
+    pub amount: BigDecimal,
+    #[diesel(sql_type = diesel::sql_types::Numeric)]
+    pub taxable_amount: BigDecimal,
+    #[diesel(sql_type = diesel::sql_types::Numeric)]
+    pub tax1: BigDecimal,
+    #[diesel(sql_type = diesel::sql_types::Numeric)]
+    pub tax2: BigDecimal,
+    #[diesel(sql_type = diesel::sql_types::Numeric)]
+    pub tax3: BigDecimal,
+    #[diesel(sql_type = diesel::sql_types::Numeric)]
+    pub total_amount: BigDecimal,
+}
+
 #[derive(Queryable, Selectable, Identifiable, AsChangeset, Serialize, Deserialize, Debug)]
 #[diesel(table_name = product_details)]
 #[diesel(check_for_backend(diesel::mysql::Mysql))]

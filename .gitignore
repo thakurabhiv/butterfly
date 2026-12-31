@@ -8,6 +8,11 @@ node_modules
 /.svelte-kit
 /build
 
+# Generated local report/invoice artifacts
+src-tauri/packages/
+src-tauri/templates/data.json
+src-tauri/templates/*.pdf
+
 # OS
 .DS_Store
 Thumbs.db
