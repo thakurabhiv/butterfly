@@ -9,9 +9,11 @@
 	import Masters from 'lucide-svelte/icons/file-pen-line';
 	import Transactions from 'lucide-svelte/icons/arrow-left-right';
 	import ReportsIcon from 'lucide-svelte/icons/list';
+	import LayoutDashboard from 'lucide-svelte/icons/layout-dashboard';
 
 	import * as Forms from '$lib/app/forms';
 	import * as Reports from '$lib/app/reports';
+	import Dashboard from '$lib/app/Dashboard.svelte';
 
 	// This is sample data.
 	const data = {
@@ -33,6 +35,18 @@
 			}
 		],
 		navMain: [
+			{
+				title: 'Dashboard',
+				url: '#',
+				icon: LayoutDashboard,
+				isActive: true,
+				items: [
+					{
+						title: 'Dashboard',
+						component: Dashboard
+					}
+				]
+			},
 			{
 				title: 'Masters',
 				url: '#',

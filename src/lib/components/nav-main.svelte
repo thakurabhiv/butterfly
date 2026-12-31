@@ -1,14 +1,15 @@
 <script lang="ts">
-	import * as Collapsible from "$lib/components/ui/collapsible/index.js";
-	import * as Sidebar from "$lib/components/ui/sidebar/index.js";
-	import ChevronRight from "lucide-svelte/icons/chevron-right";
-	import { type Component } from "svelte";
+	import * as Collapsible from '$lib/components/ui/collapsible/index.js';
+	import * as Sidebar from '$lib/components/ui/sidebar/index.js';
+	import ChevronRight from 'lucide-svelte/icons/chevron-right';
+	import { onMount } from 'svelte';
+	import { type Component } from 'svelte';
 
 	type SubMenuItem = {
 		title: string;
 		component: Component;
-		isActive?: boolean,
-	}
+		isActive?: boolean;
+	};
 
 	let {
 		items,
@@ -21,12 +22,12 @@
 			icon?: any;
 			isActive?: boolean;
 			items?: SubMenuItem[];
-		}[],
+		}[];
 		component: Component;
 		breadcrumbElements: string[];
 	} = $props();
 
-	let selectedMenu = $state("");
+	let selectedMenu = $state('');
 	let selectedIdx = $state(-1);
 	const onSubMenuClick = (menuItem: SubMenuItem, menuName: string, idx: number) => {
 		component = menuItem.component;
@@ -36,6 +37,14 @@
 
 		breadcrumbElements = [menuName, menuItem.title];
 	};
+
+	onMount(() => {
+		const firstMenu = items.find((item) => item.items?.length);
+		const firstSubMenu = firstMenu?.items?.[0];
+		if (firstMenu && firstSubMenu && !component) {
+			onSubMenuClick(firstSubMenu, firstMenu.title, 0);
+		}
+	});
 </script>
 
 <Sidebar.Group>
@@ -66,9 +75,17 @@
 								<Sidebar.MenuSub>
 									{#each mainItem.items as subItem, idx}
 										<Sidebar.MenuSubItem>
-											<Sidebar.MenuSubButton isActive={selectedMenu == mainItem.title && selectedIdx == idx}>
+											<Sidebar.MenuSubButton
+												isActive={selectedMenu == mainItem.title && selectedIdx == idx}
+											>
 												{#snippet child({ props })}
-													<a href={"#"} onclick={() => {onSubMenuClick(subItem, mainItem.title, idx)}} {...props}>
+													<a
+														href={'#'}
+														onclick={() => {
+															onSubMenuClick(subItem, mainItem.title, idx);
+														}}
+														{...props}
+													>
 														<span>{subItem.title}</span>
 													</a>
 												{/snippet}
