@@ -3,6 +3,7 @@
 	import { invoke } from '@tauri-apps/api/core';
 	import * as Select from '$lib/components/ui/select';
 	import * as Table from '$lib/components/ui/table';
+	import ReportActions from '$lib/components/custom/ReportActions.svelte';
 	import KField from '$lib/components/custom/KField.svelte';
 	import { formatAmount } from '$lib/utils/common';
 	import { TOAST_UPDATES, ToastMessageType } from '$lib/utils/stores';
@@ -27,6 +28,13 @@
 	]);
 	const totalTax = $derived(taxes.reduce((sum, item) => sum + item.amount, 0));
 	const sales = $derived(rows.reduce((sum, row) => sum + Number(row.total_amount || 0), 0));
+	const reportRows = $derived(
+		taxes.map((item) => [
+			item.name,
+			formatAmount(item.amount),
+			totalTax ? `${((item.amount / totalTax) * 100).toFixed(2)}%` : '0.00%'
+		])
+	);
 
 	async function load() {
 		if (!year) return;
@@ -72,6 +80,17 @@
 			>
 		</Select.Root>
 	</KField>
+	<ReportActions
+		title="GST Tax Report"
+		financialYear={year}
+		columns={['Tax Component', 'Amount', 'Share of Total Tax']}
+		rows={reportRows}
+		summary={[
+			{ label: 'Taxable Amount', value: formatAmount(taxable) },
+			{ label: 'Total Tax', value: formatAmount(totalTax) },
+			{ label: 'Sales Including Tax', value: formatAmount(sales) }
+		]}
+	/>
 	<div class="my-4 grid gap-3 sm:grid-cols-3">
 		<div class="rounded-lg border bg-card p-4">
 			<div class="text-xs uppercase tracking-wide text-muted-foreground">Taxable Amount</div>

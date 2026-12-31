@@ -3,6 +3,7 @@
 	import { invoke } from '@tauri-apps/api/core';
 	import * as Select from '$lib/components/ui/select';
 	import * as Table from '$lib/components/ui/table';
+	import ReportActions from '$lib/components/custom/ReportActions.svelte';
 	import KField from '$lib/components/custom/KField.svelte';
 	import { formatAmount } from '$lib/utils/common';
 	import { TOAST_UPDATES, ToastMessageType } from '$lib/utils/stores';
@@ -24,6 +25,20 @@
 	let year = $state('');
 	let rows: Row[] = $state([]);
 	const label = $derived(years.find((item) => item.value === year)?.label ?? 'Select Year');
+	const reportRows = $derived(
+		rows.map((row) => [
+			row.product_name,
+			row.hsn_sac,
+			row.quantity,
+			row.no_of_bags,
+			formatAmount(Number(row.amount)),
+			formatAmount(Number(row.taxable_amount)),
+			formatAmount(Number(row.tax1)),
+			formatAmount(Number(row.tax2)),
+			formatAmount(Number(row.tax3)),
+			formatAmount(Number(row.total_amount))
+		])
+	);
 
 	async function load() {
 		if (!year) return;
@@ -69,6 +84,23 @@
 			>
 		</Select.Root>
 	</KField>
+	<ReportActions
+		title="Product-wise Sales"
+		financialYear={year}
+		columns={[
+			'Product',
+			'HSN',
+			'Quantity',
+			'Bags',
+			'Amount',
+			'Taxable Amount',
+			'IGST',
+			'CGST',
+			'SGST',
+			'Total Sales'
+		]}
+		rows={reportRows}
+	/>
 	<Table.Root class="mt-4">
 		<Table.Header
 			><Table.Row

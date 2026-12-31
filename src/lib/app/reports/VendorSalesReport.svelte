@@ -3,6 +3,7 @@
 	import { invoke } from '@tauri-apps/api/core';
 	import * as Select from '$lib/components/ui/select';
 	import * as Table from '$lib/components/ui/table';
+	import ReportActions from '$lib/components/custom/ReportActions.svelte';
 	import KField from '$lib/components/custom/KField.svelte';
 	import { formatAmount } from '$lib/utils/common';
 	import { TOAST_UPDATES, ToastMessageType } from '$lib/utils/stores';
@@ -51,6 +52,18 @@
 			(a, b) => Number(b.total_amount) - Number(a.total_amount)
 		);
 	});
+	const reportRows = $derived(
+		groups.map((row) => [
+			row.vendor_name,
+			row.vendor_state,
+			row.invoices,
+			formatAmount(Number(row.taxable_amount)),
+			formatAmount(Number(row.tax1)),
+			formatAmount(Number(row.tax2)),
+			formatAmount(Number(row.tax3)),
+			formatAmount(Number(row.total_amount))
+		])
+	);
 
 	async function load() {
 		if (!year) return;
@@ -96,6 +109,21 @@
 			>
 		</Select.Root>
 	</KField>
+	<ReportActions
+		title="Vendor-wise Sales"
+		financialYear={year}
+		columns={[
+			'Vendor',
+			'State',
+			'Invoices',
+			'Taxable Amount',
+			'IGST',
+			'CGST',
+			'SGST',
+			'Total Sales'
+		]}
+		rows={reportRows}
+	/>
 	<Table.Root class="mt-4">
 		<Table.Header
 			><Table.Row

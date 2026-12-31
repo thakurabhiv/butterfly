@@ -3,6 +3,7 @@
 	import { invoke } from '@tauri-apps/api/core';
 	import * as Select from '$lib/components/ui/select';
 	import * as Table from '$lib/components/ui/table';
+	import ReportActions from '$lib/components/custom/ReportActions.svelte';
 	import KField from '$lib/components/custom/KField.svelte';
 	import { formatAmount } from '$lib/utils/common';
 	import { TOAST_UPDATES, ToastMessageType } from '$lib/utils/stores';
@@ -52,6 +53,15 @@
 		}
 		return Array.from(groups.values());
 	});
+	const reportRows = $derived(
+		monthly.map((item) => [
+			item.month,
+			item.invoices,
+			formatAmount(item.taxable),
+			formatAmount(item.tax),
+			formatAmount(item.sales)
+		])
+	);
 
 	async function load() {
 		if (!year) return;
@@ -99,6 +109,18 @@
 			</Select.Content>
 		</Select.Root>
 	</KField>
+	<ReportActions
+		title="Sales Summary"
+		financialYear={year}
+		columns={['Month', 'Invoices', 'Taxable Amount', 'Tax Collected', 'Total Sales']}
+		rows={reportRows}
+		summary={[
+			{ label: 'Invoices', value: invoiceCount },
+			{ label: 'Taxable Amount', value: formatAmount(taxable) },
+			{ label: 'Tax Collected', value: formatAmount(tax) },
+			{ label: 'Total Sales', value: formatAmount(sales) }
+		]}
+	/>
 	<div class="my-4 grid gap-3 sm:grid-cols-4">
 		{#each [['Invoices', invoiceCount, ''], ['Taxable Amount', formatAmount(taxable), ''], ['Tax Collected', formatAmount(tax), 'text-amber-500'], ['Total Sales', formatAmount(sales), 'text-emerald-500']] as [name, value, color]}
 			<div class="rounded-lg border bg-card p-4">
