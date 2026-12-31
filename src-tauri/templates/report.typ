@@ -2,6 +2,18 @@
 
 #let navy = rgb("#32366b")
 #let rule = 0.5pt + rgb("#8a8a8a")
+#let amber = rgb("#b7791f")
+#let green = rgb("#218739")
+
+#let summary-color(label) = {
+  if label == "Tax Collected" or label == "Total Tax" {
+    amber
+  } else if label == "Total Sales" or label == "Sales Including Tax" {
+    green
+  } else {
+    rgb("#111111")
+  }
+}
 
 #set page(
   paper: "a4",
@@ -34,7 +46,7 @@
     ..report.summary.map(item => [
       #text(size: 8pt, fill: rgb("#555555"))[#item.label]
       #linebreak()
-      #text(size: 14pt, weight: "bold")[#item.value]
+      #text(size: 14pt, weight: "bold", fill: summary-color(item.label))[#item.value]
     ]).flatten(),
   )
   #v(14pt)
@@ -53,6 +65,10 @@
     ..report.columns.map(column => [#text(weight: "bold")[#column]]).flatten(),
   ),
   ..report.rows.map(row => (
-    ..row.map(cell => [#cell]).flatten(),
+    ..row.enumerate().map(((index, cell)) => [
+      #text(
+        fill: if report.title == "GST Tax Report" and index == 1 { amber } else { rgb("#111111") },
+      )[#cell]
+    ]).flatten(),
   )).flatten(),
 )

@@ -441,7 +441,7 @@
 					class="h-8 px-2"
 				/>
 			</KField>
-			<Button variant="ghost" size="sm" onclick={clearFilters}>Clear</Button>
+			<Button variant="secondary" class="h-8 self-end px-3" onclick={clearFilters}>Clear</Button>
 		</div>
 		<div class="mt-3 flex flex-wrap gap-2">
 			<Button
