@@ -35,9 +35,15 @@
 #set text(font: ("Roboto", "Noto Sans"), size: 8pt, fill: rgb("#111111"))
 
 #align(center)[
-  #text(size: 17pt, weight: "bold", fill: navy)[SALES REGISTER]
+  #text(size: 17pt, weight: "bold", fill: navy)[#report.company_name]
+  #linebreak()
+  #text(size: 15pt, weight: "bold", fill: navy)[SALES REGISTER]
   #linebreak()
   #text(size: 10pt)[Financial Year: #report.financial_year]
+  #linebreak()
+  #text(size: 8pt, fill: rgb("#555555"))[#report.filters]
+  #linebreak()
+  #text(size: 7pt, fill: rgb("#666666"))[Generated: #report.generated_at]
 ]
 
 #v(14pt)
@@ -63,6 +69,44 @@
 )
 
 #v(14pt)
+
+#grid(
+  columns: (1fr, 1fr),
+  gutter: 18pt,
+  [
+    #text(size: 9pt, weight: "bold", fill: navy)[Vendor Summary]
+    #table(
+      columns: (1fr, 42pt, 78pt),
+      inset: (x: 3pt, y: 3pt),
+      stroke: (bottom: rule),
+      table.header([Vendor], [Invoices], [Total]),
+      ..report.vendor_totals.map(row => (
+        [#row.label],
+        [#align(right)[#row.invoices]],
+        [#align(right)[#money(row.amount)]],
+      )).flatten(),
+    )
+  ],
+  [
+    #text(size: 9pt, weight: "bold", fill: navy)[Monthly Summary]
+    #table(
+      columns: (1fr, 42pt, 78pt),
+      inset: (x: 3pt, y: 3pt),
+      stroke: (bottom: rule),
+      table.header([Month], [Invoices], [Total]),
+      ..report.month_totals.map(row => (
+        [#row.label],
+        [#align(right)[#row.invoices]],
+        [#align(right)[#money(row.amount)]],
+      )).flatten(),
+    )
+  ],
+)
+
+#v(14pt)
+
+#text(size: 9pt, weight: "bold", fill: navy)[Invoice Register]
+#v(4pt)
 
 #table(
   columns: (68pt, 62pt, 1.7fr, 74pt, 66pt, 78pt, 62pt, 62pt, 62pt, 82pt),
