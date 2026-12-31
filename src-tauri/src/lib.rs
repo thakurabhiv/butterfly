@@ -64,6 +64,7 @@ pub fn run() {
             commands::vendor_details::update_vendor_details,
             commands::sales_invoice::sales_invoice_get_all_fy,
             commands::sales_invoice::get_sales_register,
+            commands::sales_invoice::get_product_sales_report,
             commands::sales_invoice::next_invoice_id,
             commands::sales_invoice::save_invoice_data,
             commands::sales_invoice::update_invoice_data,

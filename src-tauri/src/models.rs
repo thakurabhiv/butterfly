@@ -248,6 +248,32 @@ pub struct SalesRegisterRow {
     pub total_amount: Option<BigDecimal>,
 }
 
+#[derive(QueryableByName, Serialize, Debug)]
+pub struct ProductSalesReportRow {
+    #[diesel(sql_type = diesel::sql_types::Integer)]
+    pub product_id: i32,
+    #[diesel(sql_type = diesel::sql_types::Text)]
+    pub product_name: String,
+    #[diesel(sql_type = diesel::sql_types::Text)]
+    pub hsn_sac: String,
+    #[diesel(sql_type = diesel::sql_types::BigInt)]
+    pub quantity: i64,
+    #[diesel(sql_type = diesel::sql_types::BigInt)]
+    pub no_of_bags: i64,
+    #[diesel(sql_type = diesel::sql_types::Numeric)]
+    pub amount: BigDecimal,
+    #[diesel(sql_type = diesel::sql_types::Numeric)]
+    pub taxable_amount: BigDecimal,
+    #[diesel(sql_type = diesel::sql_types::Numeric)]
+    pub tax1: BigDecimal,
+    #[diesel(sql_type = diesel::sql_types::Numeric)]
+    pub tax2: BigDecimal,
+    #[diesel(sql_type = diesel::sql_types::Numeric)]
+    pub tax3: BigDecimal,
+    #[diesel(sql_type = diesel::sql_types::Numeric)]
+    pub total_amount: BigDecimal,
+}
+
 #[derive(Queryable, Selectable, Identifiable, AsChangeset, Serialize, Deserialize, Debug)]
 #[diesel(table_name = product_details)]
 #[diesel(check_for_backend(diesel::mysql::Mysql))]

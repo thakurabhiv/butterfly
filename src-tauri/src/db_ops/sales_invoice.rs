@@ -3,7 +3,8 @@ use crate::db_ops::id_sequence;
 use crate::db_ops::product_details as pd_db;
 use crate::models::{
     IdSequence, InvoiceDetail, InvoiceDetailsWithProduct, InvoiceSummary, NewIdSequence,
-    NewInvoiceDetail, NewInvoiceSummary, SalesRegisterRow, TaxDetail, VendorDetail,
+    NewInvoiceDetail, NewInvoiceSummary, ProductSalesReportRow, SalesRegisterRow, TaxDetail,
+    VendorDetail,
 };
 use chrono;
 use diesel::prelude::*;
@@ -100,6 +101,40 @@ pub fn get_sales_register(
                 )
                 .collect()
         })
+}
+
+pub fn get_product_sales_report(
+    financial_year_filter: String,
+    conn: &mut MysqlConnection,
+) -> Result<Vec<ProductSalesReportRow>, DieselError> {
+    use diesel::sql_query;
+    use diesel::sql_types::VarChar;
+
+    sql_query(
+        "SELECT \
+            p.id AS product_id, \
+            p.short_name AS product_name, \
+            p.hsn_sac AS hsn_sac, \
+            COALESCE(SUM(d.quantity), 0) AS quantity, \
+            COALESCE(SUM(d.no_of_bags), 0) AS no_of_bags, \
+            COALESCE(SUM(d.amount), 0) AS amount, \
+            COALESCE(SUM(d.amount), 0) AS taxable_amount, \
+            COALESCE(SUM(d.tax1), 0) AS tax1, \
+            COALESCE(SUM(d.tax2), 0) AS tax2, \
+            COALESCE(SUM(d.tax3), 0) AS tax3, \
+            COALESCE(SUM(d.total_amount), 0) AS total_amount \
+        FROM invoice_details d \
+        INNER JOIN invoice_summary s ON s.invoice_id = d.invoice_id \
+        INNER JOIN product_details p ON p.id = d.product_id \
+        WHERE s.financial_year = ? \
+          AND s.is_deleted = FALSE \
+          AND d.is_deleted = FALSE \
+          AND p.is_deleted = FALSE \
+        GROUP BY p.id, p.short_name, p.hsn_sac \
+        ORDER BY amount DESC",
+    )
+    .bind::<VarChar, _>(financial_year_filter)
+    .load::<ProductSalesReportRow>(conn)
 }
 
 pub fn save_invoice(
