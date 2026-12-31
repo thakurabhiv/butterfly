@@ -5,7 +5,7 @@
 	import * as Sheet from '$lib/components/ui/sheet';
 	import * as Select from '$lib/components/ui/select';
 	import * as Table from '$lib/components/ui/table';
-	import KPDFViewer from '$lib/components/custom/KPDFViewer.svelte';
+	import ReportActions from '$lib/components/custom/ReportActions.svelte';
 	import KField from '$lib/components/custom/KField.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
@@ -63,11 +63,7 @@
 	let sortKey = $state<SortKey>('invoice_date');
 	let sortDirection = $state<SortDirection>('asc');
 	let currentPage = $state(1);
-	let branchOwnerName = $state('Butterfly');
 
-	let reportPDFBlob: Blob | null = $state(null);
-	let reportPDFDialog = $state(false);
-	let reportName = $derived(`Sales_Register_${financialYear || 'Report'}.pdf`);
 	let selectedInvoice: SalesRegisterRow | null = $state(null);
 	let invoiceDetails: InvoiceDetail[] = $state([]);
 	let invoiceDetailDialog = $state(false);
@@ -150,6 +146,21 @@
 			.filter(Boolean)
 			.join(' | ')
 	);
+	const reportRows = $derived(
+		filteredRows.map((row) => [
+			row.invoice_number,
+			row.invoice_date ? formatDate(new Date(row.invoice_date)) : '--',
+			row.vendor_name,
+			row.vendor_state,
+			formatAmount(Number(row.amount || 0)),
+			formatAmount(Number(row.pkg_charges || 0)),
+			formatAmount(Number(row.taxable_amount || 0)),
+			formatAmount(Number(row.tax1 || 0)),
+			formatAmount(Number(row.tax2 || 0)),
+			formatAmount(Number(row.tax3 || 0)),
+			formatAmount(Number(row.total_amount || 0))
+		])
+	);
 
 	function groupRows(source: SalesRegisterRow[], getLabel: (row: SalesRegisterRow) => string) {
 		const groups = new Map<string, GroupTotal>();
@@ -216,10 +227,6 @@
 				value: financial_year
 			}));
 			financialYear = (await invoke<string>('get_current_fy')) || financialYears[0]?.value || '';
-			const owners = await invoke<{ legal_business_name?: string }[]>(
-				'find_all_branch_owner_details'
-			);
-			branchOwnerName = owners[0]?.legal_business_name?.trim() || branchOwnerName;
 			await loadReport();
 		} catch (error) {
 			TOAST_UPDATES.set({
@@ -256,130 +263,6 @@
 		} finally {
 			invoiceDetailLoading = false;
 		}
-	}
-
-	async function openReport() {
-		if (!financialYear || filteredRows.length === 0) return;
-		try {
-			const reportData = {
-				company_name: branchOwnerName,
-				financial_year: financialYear,
-				filters: activeFilterLabel,
-				generated_at: new Date().toLocaleString('en-GB'),
-				summary: {
-					invoice_count: totalInvoices,
-					taxable_amount: totalTaxable,
-					tax_collected: totalTax,
-					total_sales: totalSales
-				},
-				vendor_totals: vendorTotals,
-				month_totals: monthTotals,
-				rows: filteredRows.map(toReportRow)
-			};
-			const pdfBuffer = await invoke<ArrayBuffer>('generate_sales_report_pdf', {
-				jsonData: JSON.stringify(reportData)
-			});
-			reportPDFBlob = new Blob([pdfBuffer], { type: 'application/pdf' });
-			reportPDFDialog = true;
-		} catch (error) {
-			TOAST_UPDATES.set({
-				title: 'Error',
-				description: `Unable to generate sales register: ${error}`,
-				type: ToastMessageType.ERROR
-			});
-		}
-	}
-
-	function toReportRow(row: SalesRegisterRow) {
-		return {
-			invoice_number: row.invoice_number,
-			invoice_date: row.invoice_date ? formatDate(new Date(row.invoice_date)) : '--',
-			vendor_name: row.vendor_name,
-			vendor_state: row.vendor_state,
-			amount: Number(row.amount || 0),
-			pkg_charges: Number(row.pkg_charges || 0),
-			taxable_amount: Number(row.taxable_amount || 0),
-			tax1: Number(row.tax1 || 0),
-			tax2: Number(row.tax2 || 0),
-			tax3: Number(row.tax3 || 0),
-			total_amount: Number(row.total_amount || 0)
-		};
-	}
-
-	async function exportCsv() {
-		if (filteredRows.length === 0) return;
-		const header = [
-			'Invoice Number',
-			'Invoice Date',
-			'Vendor',
-			'Vendor State',
-			'Amount',
-			'Packaging',
-			'Taxable Amount',
-			'IGST',
-			'CGST',
-			'SGST',
-			'Total'
-		];
-		const csvValue = (value: unknown) => `"${String(value ?? '').replaceAll('"', '""')}"`;
-		const content = [
-			header,
-			...filteredRows.map((row) => [
-				row.invoice_number,
-				row.invoice_date ? formatDate(new Date(row.invoice_date)) : '',
-				row.vendor_name,
-				row.vendor_state,
-				row.amount,
-				row.pkg_charges || 0,
-				row.taxable_amount || 0,
-				row.tax1 || 0,
-				row.tax2 || 0,
-				row.tax3 || 0,
-				row.total_amount || 0
-			])
-		]
-			.map((line) => line.map(csvValue).join(','))
-			.join('\n');
-
-		try {
-			const filePath = await invoke<any>('open_dialog_for_file_save', {
-				fileName: `Sales_Register_${financialYear}.csv`,
-				title: 'Export Sales Register',
-				filterName: 'CSV',
-				extensions: ['csv']
-			});
-			await invoke('write_file_content', {
-				filePath,
-				fileContent: Array.from(new TextEncoder().encode(content))
-			});
-			TOAST_UPDATES.set({
-				title: 'Success',
-				description: `Sales register exported to ${filePath}`,
-				type: ToastMessageType.SUCCESS
-			});
-		} catch (error) {
-			TOAST_UPDATES.set({
-				title: 'Error',
-				description: `Unable to export sales register: ${error}`,
-				type: ToastMessageType.ERROR
-			});
-		}
-	}
-
-	function onReportSave(event: { name: string; filePath: string }) {
-		TOAST_UPDATES.set({
-			title: 'Success',
-			description: `${event.name} saved successfully at ${event.filePath}`,
-			type: ToastMessageType.SUCCESS
-		});
-	}
-
-	function onReportSaveError(error: unknown) {
-		TOAST_UPDATES.set({
-			title: 'Error',
-			description: `Unable to save sales register: ${error}`,
-			type: ToastMessageType.ERROR
-		});
 	}
 
 	function onFinancialYearChange(value: string) {
@@ -441,26 +324,33 @@
 					class="h-8 px-2"
 				/>
 			</KField>
-			<Button variant="secondary" class="mb-[15px] h-8 self-end px-3" onclick={clearFilters}>Clear</Button>
+			<Button variant="secondary" class="mb-[21px] h-8 self-end px-3" onclick={clearFilters}>Clear</Button>
 		</div>
-		<div class="mt-3 flex flex-wrap gap-2">
-			<Button
-				variant="secondary"
-				size="sm"
-				onclick={openReport}
-				disabled={loading || filteredRows.length === 0}
-			>
-				Print / Export PDF
-			</Button>
-			<Button
-				variant="outline"
-				size="sm"
-				onclick={exportCsv}
-				disabled={loading || filteredRows.length === 0}
-			>
-				Export CSV
-			</Button>
-		</div>
+		<ReportActions
+			title="Sales Register"
+			financialYear={financialYear}
+			filters={activeFilterLabel}
+			columns={[
+				'Invoice Number',
+				'Invoice Date',
+				'Vendor',
+				'Vendor State',
+				'Amount',
+				'Packaging',
+				'Taxable Amount',
+				'IGST',
+				'CGST',
+				'SGST',
+				'Total'
+			]}
+			rows={reportRows}
+			summary={[
+				{ label: 'Invoices', value: totalInvoices },
+				{ label: 'Taxable Amount', value: formatAmount(totalTaxable) },
+				{ label: 'Tax Collected', value: formatAmount(totalTax) },
+				{ label: 'Total Sales', value: formatAmount(totalSales) }
+			]}
+		/>
 		<div class="mt-4 grid gap-3 sm:grid-cols-4">
 			<div class="rounded-lg border bg-card px-4 py-3">
 				<div class="text-xs font-medium uppercase tracking-wide text-muted-foreground">
@@ -585,22 +475,6 @@
 			{/if}
 		</div>
 	</ScrollArea>
-
-	<Sheet.Root bind:open={reportPDFDialog}>
-		<Sheet.Content side="right" class="p-1 sm:max-w-none">
-			{#if reportPDFBlob}
-				<KPDFViewer
-					name={reportName}
-					src={reportPDFBlob}
-					onPrintEnd={() => (reportPDFDialog = false)}
-					onSave={onReportSave}
-					onSaveError={onReportSaveError}
-				/>
-			{:else}
-				<div class="p-4">Generating report...</div>
-			{/if}
-		</Sheet.Content>
-	</Sheet.Root>
 
 	<Sheet.Root bind:open={invoiceDetailDialog}>
 		<Sheet.Content side="right" class="sm:max-w-xl">
