@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { invoke } from '@tauri-apps/api/core';
+	import * as Select from '$lib/components/ui/select';
 	import * as Table from '$lib/components/ui/table';
+	import KField from '$lib/components/custom/KField.svelte';
 	import { formatAmount, formatDate } from '$lib/utils/common';
 	import { TOAST_UPDATES, ToastMessageType } from '$lib/utils/stores';
 
@@ -15,10 +17,15 @@
 		tax3: string | number | null;
 		total_amount: string | number | null;
 	};
+	type FinancialYear = { label: string; value: string };
 
 	let financialYear = $state('');
+	let financialYears: FinancialYear[] = $state([]);
 	let rows: SalesRow[] = $state([]);
 	let loading = $state(true);
+	const selectedYearLabel = $derived(
+		financialYears.find((year) => year.value === financialYear)?.label ?? 'Select Year'
+	);
 
 	const invoiceCount = $derived(rows.length);
 	const totalSales = $derived(rows.reduce((sum, row) => sum + Number(row.total_amount || 0), 0));
@@ -53,11 +60,11 @@
 			.slice(0, 5);
 	});
 
-	async function load() {
+	async function load(year = financialYear) {
+		if (!year) return;
 		loading = true;
 		try {
-			financialYear = await invoke<string>('get_current_fy');
-			rows = await invoke<SalesRow[]>('get_sales_register', { financialYear });
+			rows = await invoke<SalesRow[]>('get_sales_register', { financialYear: year });
 		} catch (error) {
 			TOAST_UPDATES.set({
 				title: 'Unable to load dashboard',
@@ -69,15 +76,55 @@
 		}
 	}
 
-	onMount(load);
+	async function setup() {
+		try {
+			const data = await invoke<{ financial_year: string }[]>('get_all_financial_year');
+			financialYears = data.map(({ financial_year }) => ({
+				label: financial_year,
+				value: financial_year
+			}));
+			financialYear = await invoke<string>('get_current_fy');
+			await load();
+		} catch (error) {
+			TOAST_UPDATES.set({
+				title: 'Unable to load dashboard',
+				description: String(error),
+				type: ToastMessageType.ERROR
+			});
+			loading = false;
+		}
+	}
+
+	onMount(setup);
 </script>
 
 <div class="h-full overflow-auto p-4">
-	<div class="mb-5">
-		<h1 class="text-2xl font-semibold tracking-tight">Dashboard</h1>
-		<p class="text-sm text-muted-foreground">
-			Sales overview for financial year {financialYear || '...'}
-		</p>
+	<div class="mb-5 flex flex-wrap items-end justify-between gap-4">
+		<div>
+			<h1 class="text-2xl font-semibold tracking-tight">Dashboard</h1>
+			<p class="text-sm text-muted-foreground">
+				Sales overview for financial year {financialYear || '...'}
+			</p>
+		</div>
+		<KField label="Financial Year" class="w-44">
+			<Select.Root
+				type="single"
+				value={financialYear}
+				onValueChange={(value) => {
+					if (value && value !== financialYear) {
+						financialYear = value;
+						void load(value);
+					}
+				}}
+			>
+				<Select.Trigger class="h-8 px-2">{selectedYearLabel}</Select.Trigger>
+				<Select.Content>
+					{#each financialYears as year}
+						<Select.Item value={year.value} label={year.label}>{year.label}</Select.Item>
+					{/each}
+				</Select.Content>
+			</Select.Root>
+		</KField>
 	</div>
 
 	{#if loading}
