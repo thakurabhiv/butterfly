@@ -30,8 +30,6 @@
 		`${title.replaceAll(/[^a-zA-Z0-9]+/g, '_')}_${financialYear || 'Report'}.pdf`
 	);
 
-	const csvValue = (value: unknown) => `"${String(value ?? '').replaceAll('"', '""')}"`;
-
 	async function openPDF() {
 		if (!rows.length) return;
 		try {
@@ -52,34 +50,6 @@
 			TOAST_UPDATES.set({
 				title: 'Error',
 				description: `Unable to generate ${title}: ${error}`,
-				type: ToastMessageType.ERROR
-			});
-		}
-	}
-
-	async function exportCsv() {
-		if (!rows.length) return;
-		try {
-			const content = [columns, ...rows].map((line) => line.map(csvValue).join(',')).join('\n');
-			const filePath = await invoke<any>('open_dialog_for_file_save', {
-				fileName: reportName.replace(/\.pdf$/, '.csv'),
-				title: `Export ${title}`,
-				filterName: 'CSV',
-				extensions: ['csv']
-			});
-			await invoke('write_file_content', {
-				filePath,
-				fileContent: Array.from(new TextEncoder().encode(content))
-			});
-			TOAST_UPDATES.set({
-				title: 'Success',
-				description: `${title} exported to ${filePath}`,
-				type: ToastMessageType.SUCCESS
-			});
-		} catch (error) {
-			TOAST_UPDATES.set({
-				title: 'Error',
-				description: `Unable to export ${title}: ${error}`,
 				type: ToastMessageType.ERROR
 			});
 		}
@@ -106,8 +76,6 @@
 	<Button variant="secondary" size="sm" onclick={openPDF} disabled={!rows.length}>
 		Print / Export PDF
 	</Button>
-	<Button variant="outline" size="sm" onclick={exportCsv} disabled={!rows.length}>Export CSV</Button
-	>
 </div>
 
 <Sheet.Root bind:open={reportPDFDialog}>
