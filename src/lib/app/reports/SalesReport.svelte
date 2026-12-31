@@ -1,11 +1,9 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { invoke } from '@tauri-apps/api/core';
-	import RefreshCw from 'lucide-svelte/icons/refresh-cw';
 
 	import Grid, { ColumnType, type Column } from '$lib/app/Grid.svelte';
 	import * as Select from '$lib/components/ui/select';
-	import { Button } from '$lib/components/ui/button';
 	import KField from '$lib/components/custom/KField.svelte';
 	import { ScrollArea } from '$lib/components/ui/scroll-area';
 	import { formatAmount } from '$lib/utils/common';
@@ -131,20 +129,30 @@
 					</Select.Content>
 				</Select.Root>
 			</KField>
-			<Button
-				variant="secondary"
-				size="sm"
-				onclick={loadReport}
-				disabled={loading || !financialYear}
-			>
-				<RefreshCw class={loading ? 'animate-spin' : ''} />
-				Refresh
-			</Button>
 		</div>
-		<div class="mt-3 flex flex-wrap gap-6 text-sm">
-			<div><span class="text-muted-foreground">Invoices:</span> {totalInvoices}</div>
-			<div><span class="text-muted-foreground">Tax collected:</span> {formatAmount(totalTax)}</div>
-			<div><span class="text-muted-foreground">Total sales:</span> {formatAmount(totalSales)}</div>
+		<div class="mt-4 grid gap-3 sm:grid-cols-3">
+			<div class="rounded-lg border bg-card px-4 py-3">
+				<div class="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+					Invoices
+				</div>
+				<div class="mt-1 text-xl font-semibold">{totalInvoices}</div>
+			</div>
+			<div class="rounded-lg border bg-card px-4 py-3">
+				<div class="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+					Tax Collected
+				</div>
+				<div class="mt-1 text-3xl font-bold tracking-tight text-amber-500">
+					{formatAmount(totalTax)}
+				</div>
+			</div>
+			<div class="rounded-lg border bg-card px-4 py-3">
+				<div class="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+					Total Sales
+				</div>
+				<div class="mt-1 text-3xl font-bold tracking-tight text-emerald-500">
+					{formatAmount(totalSales)}
+				</div>
+			</div>
 		</div>
 	</div>
 
