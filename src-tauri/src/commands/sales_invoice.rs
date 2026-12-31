@@ -3,7 +3,7 @@ use crate::{
     db_ops::sales_invoice,
     models::{
         InvoiceDetail, InvoiceDetailsWithProduct, InvoiceSummary, NewInvoiceDetail,
-        NewInvoiceSummary, TaxDetail, VendorDetail,
+        NewInvoiceSummary, SalesRegisterRow, TaxDetail, VendorDetail,
     },
     utils,
 };
@@ -31,6 +31,16 @@ pub fn sales_invoice_get_all_fy(handle: tauri::AppHandle) -> Result<Vec<String>,
     }
 
     Ok(fy_list)
+}
+
+#[tauri::command]
+pub fn get_sales_register(
+    handle: tauri::AppHandle,
+    financial_year: String,
+) -> Result<Vec<SalesRegisterRow>, String> {
+    let mut conn = establish_connection(handle).map_err(|err| err.to_string())?;
+
+    sales_invoice::get_sales_register(financial_year, &mut conn).map_err(|err| err.to_string())
 }
 
 #[tauri::command]

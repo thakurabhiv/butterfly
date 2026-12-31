@@ -231,6 +231,22 @@ pub struct InvoiceDetailsWithProduct {
     pub product_detail: ProductDetail,
 }
 
+#[derive(Serialize, Debug)]
+pub struct SalesRegisterRow {
+    pub invoice_id: i32,
+    pub invoice_number: String,
+    pub invoice_date: Option<NaiveDateTime>,
+    pub financial_year: String,
+    pub vendor_name: String,
+    pub amount: BigDecimal,
+    pub pkg_charges: Option<BigDecimal>,
+    pub taxable_amount: Option<BigDecimal>,
+    pub tax1: Option<BigDecimal>,
+    pub tax2: Option<BigDecimal>,
+    pub tax3: Option<BigDecimal>,
+    pub total_amount: Option<BigDecimal>,
+}
+
 #[derive(Queryable, Selectable, Identifiable, AsChangeset, Serialize, Deserialize, Debug)]
 #[diesel(table_name = product_details)]
 #[diesel(check_for_backend(diesel::mysql::Mysql))]

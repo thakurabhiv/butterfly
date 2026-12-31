@@ -3,7 +3,7 @@ use crate::db_ops::id_sequence;
 use crate::db_ops::product_details as pd_db;
 use crate::models::{
     IdSequence, InvoiceDetail, InvoiceDetailsWithProduct, InvoiceSummary, NewIdSequence,
-    NewInvoiceDetail, NewInvoiceSummary, TaxDetail, VendorDetail,
+    NewInvoiceDetail, NewInvoiceSummary, SalesRegisterRow, TaxDetail, VendorDetail,
 };
 use chrono;
 use diesel::prelude::*;
@@ -17,6 +17,84 @@ pub fn get_all_financial_year_list(conn: &mut MysqlConnection) -> Result<Vec<Str
         .select(financial_year)
         .distinct()
         .load(conn)
+}
+
+pub fn get_sales_register(
+    financial_year_filter: String,
+    conn: &mut MysqlConnection,
+) -> Result<Vec<SalesRegisterRow>, DieselError> {
+    use crate::schema::{invoice_summary, vendor_details};
+
+    invoice_summary::table
+        .inner_join(
+            vendor_details::table
+                .on(vendor_details::vendor_id.eq(invoice_summary::vendor_id)),
+        )
+        .filter(invoice_summary::financial_year.eq(financial_year_filter))
+        .filter(invoice_summary::is_deleted.eq(false))
+        .filter(vendor_details::is_deleted.eq(false))
+        .select((
+            invoice_summary::invoice_id,
+            invoice_summary::invoice_number,
+            invoice_summary::invoice_date,
+            invoice_summary::financial_year,
+            vendor_details::vendor_name,
+            invoice_summary::amount,
+            invoice_summary::pkg_charges,
+            invoice_summary::taxable_amount,
+            invoice_summary::tax1,
+            invoice_summary::tax2,
+            invoice_summary::tax3,
+            invoice_summary::total_amount,
+        ))
+        .order(invoice_summary::invoice_date.asc())
+        .load::<(
+            i32,
+            String,
+            Option<chrono::NaiveDateTime>,
+            String,
+            String,
+            bigdecimal::BigDecimal,
+            Option<bigdecimal::BigDecimal>,
+            Option<bigdecimal::BigDecimal>,
+            Option<bigdecimal::BigDecimal>,
+            Option<bigdecimal::BigDecimal>,
+            Option<bigdecimal::BigDecimal>,
+            Option<bigdecimal::BigDecimal>,
+        )>(conn)
+        .map(|rows| {
+            rows.into_iter()
+                .map(
+                    |(
+                        invoice_id,
+                        invoice_number,
+                        invoice_date,
+                        financial_year,
+                        vendor_name,
+                        amount,
+                        pkg_charges,
+                        taxable_amount,
+                        tax1,
+                        tax2,
+                        tax3,
+                        total_amount,
+                    )| SalesRegisterRow {
+                        invoice_id,
+                        invoice_number,
+                        invoice_date,
+                        financial_year,
+                        vendor_name,
+                        amount,
+                        pkg_charges,
+                        taxable_amount,
+                        tax1,
+                        tax2,
+                        tax3,
+                        total_amount,
+                    },
+                )
+                .collect()
+        })
 }
 
 pub fn save_invoice(
