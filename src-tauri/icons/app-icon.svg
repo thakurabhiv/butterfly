@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#181A3A"/>
+      <stop offset="0.58" stop-color="#33205F"/>
+      <stop offset="1" stop-color="#151B36"/>
+    </linearGradient>
+    <linearGradient id="leftWing" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#FFB7D5"/>
+      <stop offset="0.48" stop-color="#B86DFF"/>
+      <stop offset="1" stop-color="#6D55E8"/>
+    </linearGradient>
+    <linearGradient id="rightWing" x1="0.9" y1="0" x2="0.1" y2="1">
+      <stop offset="0" stop-color="#73FBEA"/>
+      <stop offset="0.48" stop-color="#54C6FF"/>
+      <stop offset="1" stop-color="#4677F3"/>
+    </linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFF4AE"/>
+      <stop offset="1" stop-color="#FF9D67"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="10" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect width="1024" height="1024" rx="220" fill="url(#bg)"/>
+
+  <!-- abstract upper wings -->
+  <path d="M474 492C364 300 210 164 96 224C-3 276 18 458 143 558C258 650 390 594 474 492Z" fill="url(#leftWing)" filter="url(#glow)"/>
+  <path d="M550 492C660 300 814 164 928 224C1027 276 1006 458 881 558C766 650 634 594 550 492Z" fill="url(#rightWing)" filter="url(#glow)"/>
+
+  <!-- faceted lower wings -->
+  <path d="M458 510C314 486 177 554 148 697C121 829 262 923 414 825C493 774 511 646 458 510Z" fill="#D95BD7" opacity="0.94"/>
+  <path d="M566 510C710 486 847 554 876 697C903 829 762 923 610 825C531 774 513 646 566 510Z" fill="#35CFC1" opacity="0.94"/>
+
+  <!-- wing cut-outs inspired by butterfly scales -->
+  <circle cx="262" cy="385" r="58" fill="#181A3A" opacity="0.88"/>
+  <circle cx="762" cy="385" r="58" fill="#181A3A" opacity="0.88"/>
+  <circle cx="278" cy="704" r="46" fill="#FFDE73"/>
+  <circle cx="746" cy="704" r="46" fill="#FFDE73"/>
+  <circle cx="190" cy="496" r="22" fill="#FFD4EC"/>
+  <circle cx="834" cy="496" r="22" fill="#BFFFF7"/>
+
+  <!-- constellation markings -->
+  <g fill="#FFF6BA">
+    <circle cx="352" cy="298" r="10"/><circle cx="390" cy="350" r="7"/><circle cx="308" cy="454" r="8"/>
+  </g>
+  <g fill="#D1FFF8">
+    <circle cx="672" cy="298" r="10"/><circle cx="634" cy="350" r="7"/><circle cx="716" cy="454" r="8"/>
+  </g>
+
+  <!-- luminous central body -->
+  <ellipse cx="512" cy="594" rx="54" ry="238" fill="url(#body)" filter="url(#glow)"/>
+  <ellipse cx="512" cy="420" rx="66" ry="66" fill="#FFF6BA" filter="url(#glow)"/>
+  <ellipse cx="512" cy="498" rx="43" ry="43" fill="#FFB37A"/>
+  <ellipse cx="512" cy="603" rx="38" ry="38" fill="#FF8DB2"/>
+  <ellipse cx="512" cy="700" rx="31" ry="31" fill="#A982FF"/>
+
+  <!-- flowing antennae -->
+  <path d="M489 367C448 283 382 246 308 220C276 209 259 188 252 158" fill="none" stroke="#FFF4AE" stroke-width="18" stroke-linecap="round"/>
+  <path d="M535 367C576 283 642 246 716 220C748 209 765 188 772 158" fill="none" stroke="#BFFFF7" stroke-width="18" stroke-linecap="round"/>
+  <circle cx="252" cy="158" r="20" fill="#FFF4AE"/>
+  <circle cx="772" cy="158" r="20" fill="#BFFFF7"/>
+</svg>

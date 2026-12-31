@@ -7,14 +7,13 @@
     import { ScrollArea } from '$lib/components/ui/scroll-area';
     import * as Select from '$lib/components/ui/select';
     import { Separator } from '$lib/components/ui/separator';
-    import * as Sheet from '$lib/components/ui/sheet';
 
     import type { z } from 'zod';
 
     import Grid, { ColumnType, type Column } from '$lib/app/Grid.svelte';
     import KAutoComplete from '$lib/components/custom/KAutoComplete.svelte';
     import KField from '$lib/components/custom/KField.svelte';
-    import KPDFViewer from '$lib/components/custom/KPDFViewer.svelte';
+    import InvoicePdfViewer from '$lib/components/custom/InvoicePdfViewer.svelte';
 
     import {
     	Mode,
@@ -22,13 +21,12 @@
     	debounceWrapper,
     	formatAmount,
     	getFormattedDateString,
-    	loadFontForGoService,
     	log,
     	removeEmptyFields,
         buildInvoiceData,
-        getInvoicePDF,
 		time
     } from '$lib/utils/common';
+    import { generateInvoicePdf } from '$lib/utils/invoice-pdf';
     import type {
     	BranchOwnerDetailsType,
     	InvoiceProductType,
@@ -46,9 +44,7 @@
     	VendorDetailsSchema,
     	getInitialObject
     } from '$lib/utils/schemas';
-    import { SideCarStatusCode, startSidecar, type SideCarStatus } from '$lib/utils/sideCar';
     import { TOAST_UPDATES, type ToastMessage, ToastMessageType } from '$lib/utils/stores';
-	import { PDF_SERVICE_STATE } from '../state.svelte';
 
     let financialYears: { label: string, value: string }[] = $state([]);
     let financialYearPlaceHolder = "Financial Year";
@@ -354,27 +350,6 @@
         setupFY();
         setupInvoiceDate();
         loadBranchOwnerDetails();
-
-        const sidecarName = PDF_SERVICE_STATE.name;
-        const args = ["--port", `${PDF_SERVICE_STATE.port}`];
-        // start sidecar
-        startSidecar(sidecarName as string, args)
-            .then((status: SideCarStatus) => {
-                if (status.code == SideCarStatusCode.OK) {
-                    log(`Sidecar ${sidecarName} started with process id ${status.pid}\n`);
-                    loadFontForGoService();
-                } else if (status.code == SideCarStatusCode.ALREADY_STARTED) {
-                    log(`Sidecar ${sidecarName} already started with process id ${status.pid}\n`);
-                }
-            })
-            .catch((err) => {
-                const toastMessage: ToastMessage = {
-                    title: "Error",
-                    description: err,
-                    type: ToastMessageType.ERROR
-                }
-                TOAST_UPDATES.set(toastMessage);
-            });
     }
 
     const calculateTaxableAmount = () => {
@@ -510,45 +485,23 @@
     const openInvoice = async () => {
         const invoicePayload = await buildInvoicePayload();
 
-        getInvoicePDF(invoicePayload)
-            .then((value) => {
+        generateInvoicePdf(invoicePayload)
+            .then((blob) => {
                 openInvoiceDialog = true;
                 // wait for 200ms, for smooth animation of sheet 
-                time(250).then(() => invoicePDFBlob = value);      
+                time(250).then(() => invoicePDFBlob = blob);
             })
             .catch((reason: any) => {
                 const errMsg = reason && Object.hasOwn(reason, "error") ? reason.error : reason;
+                console.log(errMsg);
 
                 const toastMessage: ToastMessage = {
-					title: 'Error',
-					description: `Unable to generate invoice, error: ${errMsg}`,
-					type: ToastMessageType.ERROR,
-				};
+                    title: 'Error',
+                    description: `Unable to generate invoice, error: ${errMsg}`,
+                    type: ToastMessageType.ERROR,
+                };
                 TOAST_UPDATES.set(toastMessage);
             });
-    };
-
-    const onInvoiceSave = async (event: any) => {
-        const invoiceName = event.name;
-        const savedPath = event.filePath;
-
-        openInvoiceDialog = false;
-        await time(250);
-        const toastMessage: ToastMessage = {
-            title: 'Success',
-            description: `${invoiceName} saved successfully at path ${savedPath}`,
-            type: ToastMessageType.SUCCESS,
-        };
-        TOAST_UPDATES.set(toastMessage);
-    };
-
-    const onInvoiceSaveError = (error: any) => {
-        const toastMessage: ToastMessage = {
-            title: 'Error',
-            description: `Error while saving invoice: ${error}`,
-            type: ToastMessageType.ERROR,
-        };
-        TOAST_UPDATES.set(toastMessage);
     };
 
     const buildInvoicePayload = async () => {
@@ -895,21 +848,5 @@
             </div>
         </div>
     </ScrollArea>
-    <Sheet.Root bind:open={openInvoiceDialog}>
-        <Sheet.Content side="right" class="sm:max-w-none p-1">
-            <div>
-                {#if invoicePDFBlob}
-                    <KPDFViewer
-                        name={invoiceName}
-                        src={invoicePDFBlob}
-                        onPrintEnd={() => openInvoiceDialog = false}
-                        onSave={onInvoiceSave}
-                        onSaveError={onInvoiceSaveError}
-                    />
-                {:else}
-                    <div>Loading invoice</div>
-                {/if}
-            </div>
-        </Sheet.Content>
-    </Sheet.Root>
+    <InvoicePdfViewer bind:open={openInvoiceDialog} name={invoiceName} src={invoicePDFBlob} />
 </div>

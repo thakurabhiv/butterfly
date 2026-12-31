@@ -20,7 +20,7 @@
     import { Input } from '$lib/components/ui/input';
 	import { ScrollArea } from '$lib/components/ui/scroll-area';
 
-	import { ZoomIn, ZoomOut, Printer, Save } from 'lucide-svelte';
+	import { ZoomIn, ZoomOut, Printer, Save, Loader2 } from 'lucide-svelte';
 
     import type {
         PDFDocumentProxy, PageViewport
@@ -45,6 +45,7 @@
 	let scale = $state(1.5);
 	let scalePercent = $derived((scale*100).toFixed(0) + "%");
 	let pdfDocument: PDFDocumentProxy;
+	let isLoading = $state(false);
 
 	const startIfReady = async () => {
 		if (src && src.size > 0) {
@@ -54,11 +55,15 @@
 	}
 
 	const start = (pdfBlob: Blob) => {
+		// isLoading = true;
+		pages = [];
+
 		pdfBlob.arrayBuffer()
 			.then((buffer: ArrayBuffer) => {
 				loadPDF(buffer)
 			})
 			.catch((reason) => {
+				// isLoading = false;
 				console.log(reason);
 			})
 	}
@@ -77,22 +82,36 @@
 			tick().then(() => {
 				startRendering()
 			});
+		}).catch((reason) => {
+			// isLoading = false;
+			console.log(reason);
 		});
 	}
 
 	const startRendering = async () => {
-		for (let i = 1; i <= canvasArray.length; i++) {
-			let canvas = canvasArray[i-1];
-			let page = await pdfDocument.getPage(i);
+		// isLoading = true;
+		try {
+			const renderTasks = [];
 
-			let viewport = page.getViewport({ scale }) as PageViewport;
-			let canvasContext = canvas.getContext("2d");
+			for (let i = 1; i <= canvasArray.length; i++) {
+				let canvas = canvasArray[i-1];
+				let page = await pdfDocument.getPage(i);
 
-			canvas.height = viewport.height;
-			canvas.width = viewport.width;
+				let viewport = page.getViewport({ scale }) as PageViewport;
+				let canvasContext = canvas.getContext("2d");
 
-			let renderContext = { canvasContext, viewport } as RenderParameters;
-			page.render(renderContext); // returns renderTask
+				canvas.height = viewport.height;
+				canvas.width = viewport.width;
+
+				let renderContext = { canvasContext, viewport } as RenderParameters;
+				renderTasks.push(page.render(renderContext).promise);
+			}
+
+			await Promise.all(renderTasks);
+		} catch (reason) {
+			console.log(reason);
+		} finally {
+			// isLoading = false;
 		}
 	}
 
@@ -185,7 +204,12 @@
 				</div>
 			</div>
 		</div>
-		<ScrollArea orientation="both" class="h-[94vh]">
+		<ScrollArea orientation="both" class="relative h-[94vh]">
+			{#if isLoading}
+				<div class="absolute inset-0 z-10 flex items-center justify-center bg-background/70">
+					<Loader2 class="h-10 w-10 animate-spin text-primary" />
+				</div>
+			{/if}
 			{#each pages as page, idx}
 				<div class="mt-2 relative flex justify-center" data-page={page}>
 					<canvas bind:this={canvasArray[idx]}></canvas>
