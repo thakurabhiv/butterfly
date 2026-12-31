@@ -40,12 +40,7 @@
 				url: '#',
 				icon: LayoutDashboard,
 				isActive: true,
-				items: [
-					{
-						title: 'Dashboard',
-						component: Dashboard
-					}
-				]
+				component: Dashboard
 			},
 			{
 				title: 'Masters',

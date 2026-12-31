@@ -10,19 +10,21 @@
 		component: Component;
 		isActive?: boolean;
 	};
+	type MainMenuItem = {
+		title: string;
+		url: string;
+		icon?: any;
+		component?: Component;
+		isActive?: boolean;
+		items?: SubMenuItem[];
+	};
 
 	let {
 		items,
 		component = $bindable(),
 		breadcrumbElements = $bindable()
 	}: {
-		items: {
-			title: string;
-			url: string;
-			icon?: any;
-			isActive?: boolean;
-			items?: SubMenuItem[];
-		}[];
+		items: MainMenuItem[];
 		component: Component;
 		breadcrumbElements: string[];
 	} = $props();
@@ -39,19 +41,46 @@
 	};
 
 	onMount(() => {
-		const firstMenu = items.find((item) => item.items?.length);
+		const firstMenu = items.find((item) => item.component || item.items?.length);
 		const firstSubMenu = firstMenu?.items?.[0];
-		if (firstMenu && firstSubMenu && !component) {
+		if (firstMenu?.component && !component) {
+			onMainMenuClick(firstMenu);
+		} else if (firstMenu && firstSubMenu && !component) {
 			onSubMenuClick(firstSubMenu, firstMenu.title, 0);
 		}
 	});
+
+	const onMainMenuClick = (menuItem: MainMenuItem) => {
+		if (!menuItem.component) return;
+
+		component = menuItem.component;
+		selectedMenu = menuItem.title;
+		selectedIdx = -1;
+		breadcrumbElements = [menuItem.title];
+	};
 </script>
 
 <Sidebar.Group>
 	<Sidebar.GroupLabel>Menus</Sidebar.GroupLabel>
 	<Sidebar.Menu>
 		{#each items as mainItem (mainItem.title)}
-			<Collapsible.Root open={mainItem.isActive} class="group/collapsible">
+			{#if mainItem.component && !mainItem.items}
+				<Sidebar.MenuItem>
+					<Sidebar.MenuButton
+						isActive={selectedMenu === mainItem.title}
+						onclick={() => onMainMenuClick(mainItem)}
+					>
+						{#snippet tooltipContent()}
+							{mainItem.title}
+						{/snippet}
+						{#if mainItem.icon}
+							<mainItem.icon />
+						{/if}
+						<span>{mainItem.title}</span>
+					</Sidebar.MenuButton>
+				</Sidebar.MenuItem>
+			{:else}
+				<Collapsible.Root open={mainItem.isActive} class="group/collapsible">
 				{#snippet child({ props })}
 					<Sidebar.MenuItem {...props}>
 						<Collapsible.Trigger>
@@ -97,7 +126,8 @@
 						</Collapsible.Content>
 					</Sidebar.MenuItem>
 				{/snippet}
-			</Collapsible.Root>
+				</Collapsible.Root>
+			{/if}
 		{/each}
 	</Sidebar.Menu>
 </Sidebar.Group>
