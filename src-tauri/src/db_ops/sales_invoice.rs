@@ -23,13 +23,14 @@ pub fn get_sales_register(
     financial_year_filter: String,
     conn: &mut MysqlConnection,
 ) -> Result<Vec<SalesRegisterRow>, DieselError> {
-    use crate::schema::{invoice_summary, vendor_details};
+    use crate::schema::{invoice_summary, state_list, vendor_details};
 
     invoice_summary::table
         .inner_join(
             vendor_details::table
                 .on(vendor_details::vendor_id.eq(invoice_summary::vendor_id)),
         )
+        .inner_join(state_list::table.on(state_list::id.eq(vendor_details::state_id)))
         .filter(invoice_summary::financial_year.eq(financial_year_filter))
         .filter(invoice_summary::is_deleted.eq(false))
         .filter(vendor_details::is_deleted.eq(false))
@@ -39,6 +40,7 @@ pub fn get_sales_register(
             invoice_summary::invoice_date,
             invoice_summary::financial_year,
             vendor_details::vendor_name,
+            state_list::state_name,
             invoice_summary::amount,
             invoice_summary::pkg_charges,
             invoice_summary::taxable_amount,
@@ -52,6 +54,7 @@ pub fn get_sales_register(
             i32,
             String,
             Option<chrono::NaiveDateTime>,
+            String,
             String,
             String,
             bigdecimal::BigDecimal,
@@ -71,6 +74,7 @@ pub fn get_sales_register(
                         invoice_date,
                         financial_year,
                         vendor_name,
+                        vendor_state,
                         amount,
                         pkg_charges,
                         taxable_amount,
@@ -84,6 +88,7 @@ pub fn get_sales_register(
                         invoice_date,
                         financial_year,
                         vendor_name,
+                        vendor_state,
                         amount,
                         pkg_charges,
                         taxable_amount,

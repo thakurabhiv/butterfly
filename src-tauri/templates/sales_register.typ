@@ -109,18 +109,18 @@
 #v(4pt)
 
 #table(
-  columns: (68pt, 62pt, 1.7fr, 74pt, 66pt, 78pt, 62pt, 62pt, 62pt, 82pt),
+  columns: (64pt, 58pt, 1.35fr, 1fr, 68pt, 72pt, 72pt, 58pt, 58pt, 58pt, 78pt),
   inset: (x: 4pt, y: 5pt),
   stroke: (x, y) => (
     top: rule,
     bottom: rule,
     left: if x == 0 { rule } else { none },
-    right: if x == 9 { rule } else { none },
+    right: if x == 10 { rule } else { none },
   ),
   align: (x, y) => {
     if y == 0 {
-      if x >= 3 { right } else { left }
-    } else if x >= 3 {
+      if x >= 4 { right } else { left }
+    } else if x >= 4 {
       right
     } else {
       left
@@ -130,6 +130,7 @@
     [#text(weight: "bold")[Invoice]],
     [#text(weight: "bold")[Date]],
     [#text(weight: "bold")[Vendor]],
+    [#text(weight: "bold")[State]],
     [#text(weight: "bold")[Amount]],
     [#text(weight: "bold")[Packaging]],
     [#text(weight: "bold")[Taxable]],
@@ -142,6 +143,7 @@
     [#row.invoice_number],
     [#row.invoice_date],
     [#row.vendor_name],
+    [#row.vendor_state],
     [#money(row.amount)],
     [#money(row.pkg_charges)],
     [#money(row.taxable_amount)],

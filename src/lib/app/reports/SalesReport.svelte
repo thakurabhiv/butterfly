@@ -29,6 +29,7 @@
 		invoice_date: string | null;
 		financial_year: string;
 		vendor_name: string;
+		vendor_state: string;
 		amount: string | number;
 		pkg_charges: string | number | null;
 		taxable_amount: string | number | null;
@@ -294,6 +295,7 @@
 			invoice_number: row.invoice_number,
 			invoice_date: row.invoice_date ? formatDate(new Date(row.invoice_date)) : '--',
 			vendor_name: row.vendor_name,
+			vendor_state: row.vendor_state,
 			amount: Number(row.amount || 0),
 			pkg_charges: Number(row.pkg_charges || 0),
 			taxable_amount: Number(row.taxable_amount || 0),
@@ -310,6 +312,7 @@
 			'Invoice Number',
 			'Invoice Date',
 			'Vendor',
+			'Vendor State',
 			'Amount',
 			'Packaging',
 			'Taxable Amount',
@@ -325,6 +328,7 @@
 				row.invoice_number,
 				row.invoice_date ? formatDate(new Date(row.invoice_date)) : '',
 				row.vendor_name,
+				row.vendor_state,
 				row.amount,
 				row.pkg_charges || 0,
 				row.taxable_amount || 0,
@@ -503,7 +507,7 @@
 				<Table.Root class="table-auto">
 					<Table.Header>
 						<Table.Row>
-							{#each [['invoice_number', 'Invoice Number'], ['invoice_date', 'Invoice Date'], ['vendor_name', 'Vendor'], ['amount', 'Amount'], ['taxable_amount', 'Taxable Amount'], ['tax1', 'IGST'], ['tax2', 'CGST'], ['tax3', 'SGST'], ['total_amount', 'Total']] as [key, label]}
+							{#each [['invoice_number', 'Invoice Number'], ['invoice_date', 'Invoice Date'], ['vendor_name', 'Vendor'], ['vendor_state', 'State'], ['amount', 'Amount'], ['taxable_amount', 'Taxable Amount'], ['tax1', 'IGST'], ['tax2', 'CGST'], ['tax3', 'SGST'], ['total_amount', 'Total']] as [key, label]}
 								<Table.Head class="cursor-pointer px-2" onclick={() => sortBy(key as SortKey)}>
 									{label}
 									{sortKey === key ? (sortDirection === 'asc' ? '↑' : '↓') : ''}
@@ -519,6 +523,7 @@
 									>{row.invoice_date ? formatDate(new Date(row.invoice_date)) : '--'}</Table.Cell
 								>
 								<Table.Cell class="p-2">{row.vendor_name}</Table.Cell>
+								<Table.Cell class="p-2">{row.vendor_state}</Table.Cell>
 								<Table.Cell class="p-2 text-right"
 									>{formatAmount(Number(row.amount || 0))}</Table.Cell
 								>
@@ -603,7 +608,7 @@
 				<div>
 					<h2 class="text-lg font-semibold">Invoice {selectedInvoice?.invoice_number}</h2>
 					<p class="text-sm text-muted-foreground">
-						{selectedInvoice?.vendor_name} · {selectedInvoice?.invoice_date
+						{selectedInvoice?.vendor_name} · {selectedInvoice?.vendor_state} · {selectedInvoice?.invoice_date
 							? formatDate(new Date(selectedInvoice.invoice_date))
 							: '--'}
 					</p>

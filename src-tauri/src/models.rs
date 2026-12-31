@@ -238,6 +238,7 @@ pub struct SalesRegisterRow {
     pub invoice_date: Option<NaiveDateTime>,
     pub financial_year: String,
     pub vendor_name: String,
+    pub vendor_state: String,
     pub amount: BigDecimal,
     pub pkg_charges: Option<BigDecimal>,
     pub taxable_amount: Option<BigDecimal>,
