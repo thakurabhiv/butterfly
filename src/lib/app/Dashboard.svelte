@@ -6,6 +6,15 @@
 	import KField from '$lib/components/custom/KField.svelte';
 	import InvoicePdfViewer from '$lib/components/custom/InvoicePdfViewer.svelte';
 	import { buildInvoiceData, formatAmount, formatDate } from '$lib/utils/common';
+	import { generateInvoicePdf } from '$lib/utils/invoice-pdf';
+	import type {
+		BranchOwnerDetailsType,
+		ProductDetailsType,
+		StateListType,
+		TaxDetailsType,
+		VendorDetailsType,
+		InvoiceSummaryType
+	} from '$lib/utils/schemas';
 	import { TOAST_UPDATES, ToastMessageType } from '$lib/utils/stores';
 
 	type SalesRow = {
@@ -20,6 +29,26 @@
 		total_amount: string | number | null;
 	};
 	type FinancialYear = { label: string; value: string };
+	type InvoiceProduct = {
+		id?: number;
+		invoice_id: number | string;
+		product_id: number;
+		quantity: number;
+		unit: string | null;
+		price_per_unit: number | string;
+		no_of_bags: number | null;
+		amount: number | string;
+		tax1: number | string | null;
+		tax2: number | string | null;
+		tax3: number | string | null;
+		total_amount: number | string | null;
+	};
+	type InvoiceLookupResult = [
+		InvoiceSummaryType,
+		VendorDetailsType,
+		TaxDetailsType,
+		InvoiceProduct[]
+	];
 
 	let financialYear = $state('');
 	let financialYears: FinancialYear[] = $state([]);
@@ -28,6 +57,8 @@
 	let invoicePDFBlob: Blob | null = $state(null);
 	let invoicePDFDialog = $state(false);
 	let invoiceName = $state('');
+	let loadRequest = 0;
+	let invoiceRequest = 0;
 	const selectedYearLabel = $derived(
 		financialYears.find((year) => year.value === financialYear)?.label ?? 'Select Year'
 	);
@@ -68,8 +99,10 @@
 	async function load(year = financialYear) {
 		if (!year) return;
 		loading = true;
+		const request = ++loadRequest;
 		try {
-			rows = await invoke<SalesRow[]>('get_sales_register', { financialYear: year });
+			const result = await invoke<SalesRow[]>('get_sales_register', { financialYear: year });
+			if (request === loadRequest) rows = result;
 		} catch (error) {
 			TOAST_UPDATES.set({
 				title: 'Unable to load dashboard',
@@ -101,20 +134,21 @@
 	}
 
 	async function openInvoice(row: SalesRow) {
+		const request = ++invoiceRequest;
 		invoiceName = `Invoice_${row.invoice_number}.pdf`;
 		invoicePDFBlob = null;
 		invoicePDFDialog = true;
 
 		try {
-			const [summary, vendor, taxDetails, productList] = await invoke<any[]>(
+			const [summary, vendor, taxDetails, productList] = await invoke<InvoiceLookupResult>(
 				'get_invoice_with_details_by_id',
 				{ invoiceId: row.invoice_id }
 			);
-			const branchOwners = await invoke<any[]>('find_all_branch_owner_details');
+			const branchOwners = await invoke<BranchOwnerDetailsType[]>('find_all_branch_owner_details');
 			const branchOwner = branchOwners[0];
 			if (!branchOwner) throw new Error('Branch owner details are missing');
 
-			const details = (productList as any[]).map((item) => ({
+			const details = productList.map((item) => ({
 				id: item.id,
 				invoice_id: String(item.invoice_id),
 				product_id: item.product_id,
@@ -130,12 +164,14 @@
 				is_deleted: false
 			}));
 			const productIds = details.map((item) => item.product_id);
-			const products = await invoke<any[]>('get_multiple_products', { productIds });
-			const productMap = products.reduce<Record<string, any>>((result, product) => {
-				result[product.product_id] = product;
+			const products = await invoke<ProductDetailsType[]>('get_multiple_products', { productIds });
+			const productMap = products.reduce<Record<string, ProductDetailsType>>((result, product) => {
+				if (product.product_id !== undefined) {
+					result[String(product.product_id)] = product;
+				}
 				return result;
 			}, {});
-			const vendorState = await invoke<any>('get_state', { stateId: vendor.state_id });
+			const vendorState = await invoke<StateListType>('get_state', { stateId: vendor.state_id });
 			const invoicePayload = await buildInvoiceData(
 				branchOwner,
 				summary,
@@ -145,17 +181,18 @@
 				productMap,
 				taxDetails
 			);
-			const pdfBuffer = await invoke<ArrayBuffer>('generate_pdf', {
-				jsonData: JSON.stringify(invoicePayload)
-			});
-			invoicePDFBlob = new Blob([pdfBuffer], { type: 'application/pdf' });
+			if (request === invoiceRequest) {
+				invoicePDFBlob = await generateInvoicePdf(invoicePayload);
+			}
 		} catch (error) {
-			invoicePDFDialog = false;
-			TOAST_UPDATES.set({
-				title: 'Unable to open invoice',
-				description: String(error),
-				type: ToastMessageType.ERROR
-			});
+			if (request === invoiceRequest) {
+				invoicePDFDialog = false;
+				TOAST_UPDATES.set({
+					title: 'Unable to open invoice',
+					description: String(error),
+					type: ToastMessageType.ERROR
+				});
+			}
 		}
 	}
 

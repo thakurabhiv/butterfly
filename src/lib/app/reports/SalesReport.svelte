@@ -63,6 +63,7 @@
 	let sortKey = $state<SortKey>('invoice_date');
 	let sortDirection = $state<SortDirection>('asc');
 	let currentPage = $state(1);
+	let branchOwnerName = $state('Butterfly');
 
 	let selectedInvoice: SalesRegisterRow | null = $state(null);
 	let invoiceDetails: InvoiceDetail[] = $state([]);
@@ -161,6 +162,33 @@
 			formatAmount(Number(row.total_amount || 0))
 		])
 	);
+	const salesRegisterPdfData = $derived({
+		company_name: branchOwnerName,
+		financial_year: financialYear,
+		filters: activeFilterLabel,
+		generated_at: new Date().toLocaleString('en-GB'),
+		summary: {
+			invoice_count: totalInvoices,
+			taxable_amount: totalTaxable,
+			tax_collected: totalTax,
+			total_sales: totalSales
+		},
+		vendor_totals: vendorTotals,
+		month_totals: monthTotals,
+		rows: filteredRows.map((row) => ({
+			invoice_number: row.invoice_number,
+			invoice_date: row.invoice_date ? formatDate(new Date(row.invoice_date)) : '--',
+			vendor_name: row.vendor_name,
+			vendor_state: row.vendor_state,
+			amount: Number(row.amount || 0),
+			pkg_charges: Number(row.pkg_charges || 0),
+			taxable_amount: Number(row.taxable_amount || 0),
+			tax1: Number(row.tax1 || 0),
+			tax2: Number(row.tax2 || 0),
+			tax3: Number(row.tax3 || 0),
+			total_amount: Number(row.total_amount || 0)
+		}))
+	});
 
 	function groupRows(source: SalesRegisterRow[], getLabel: (row: SalesRegisterRow) => string) {
 		const groups = new Map<string, GroupTotal>();
@@ -227,6 +255,10 @@
 				value: financial_year
 			}));
 			financialYear = (await invoke<string>('get_current_fy')) || financialYears[0]?.value || '';
+			const owners = await invoke<{ legal_business_name?: string }[]>(
+				'find_all_branch_owner_details'
+			);
+			branchOwnerName = owners[0]?.legal_business_name?.trim() || branchOwnerName;
 			await loadReport();
 		} catch (error) {
 			TOAST_UPDATES.set({
@@ -324,11 +356,13 @@
 					class="h-8 px-2"
 				/>
 			</KField>
-			<Button variant="secondary" class="mb-[21px] h-8 self-end px-3" onclick={clearFilters}>Clear</Button>
+			<Button variant="secondary" class="mb-[21px] h-8 self-end px-3" onclick={clearFilters}
+				>Clear</Button
+			>
 		</div>
 		<ReportActions
 			title="Sales Register"
-			financialYear={financialYear}
+			{financialYear}
 			filters={activeFilterLabel}
 			columns={[
 				'Invoice Number',
@@ -344,6 +378,8 @@
 				'Total'
 			]}
 			rows={reportRows}
+			pdfCommand="generate_sales_report_pdf"
+			pdfData={salesRegisterPdfData}
 			summary={[
 				{ label: 'Invoices', value: totalInvoices },
 				{ label: 'Taxable Amount', value: formatAmount(totalTaxable) },

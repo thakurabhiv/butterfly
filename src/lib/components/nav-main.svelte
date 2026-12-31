@@ -81,51 +81,51 @@
 				</Sidebar.MenuItem>
 			{:else}
 				<Collapsible.Root open={mainItem.isActive} class="group/collapsible">
-				{#snippet child({ props })}
-					<Sidebar.MenuItem {...props}>
-						<Collapsible.Trigger>
-							{#snippet child({ props })}
-								<Sidebar.MenuButton {...props}>
-									{#snippet tooltipContent()}
-										{mainItem.title}
-									{/snippet}
-									{#if mainItem.icon}
-										<mainItem.icon />
-									{/if}
-									<span>{mainItem.title}</span>
-									<ChevronRight
-										class="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90"
-									/>
-								</Sidebar.MenuButton>
-							{/snippet}
-						</Collapsible.Trigger>
-						<Collapsible.Content>
-							{#if mainItem.items}
-								<Sidebar.MenuSub>
-									{#each mainItem.items as subItem, idx}
-										<Sidebar.MenuSubItem>
-											<Sidebar.MenuSubButton
-												isActive={selectedMenu == mainItem.title && selectedIdx == idx}
-											>
-												{#snippet child({ props })}
-													<a
-														href={'#'}
-														onclick={() => {
-															onSubMenuClick(subItem, mainItem.title, idx);
-														}}
-														{...props}
-													>
-														<span>{subItem.title}</span>
-													</a>
-												{/snippet}
-											</Sidebar.MenuSubButton>
-										</Sidebar.MenuSubItem>
-									{/each}
-								</Sidebar.MenuSub>
-							{/if}
-						</Collapsible.Content>
-					</Sidebar.MenuItem>
-				{/snippet}
+					{#snippet child({ props })}
+						<Sidebar.MenuItem {...props}>
+							<Collapsible.Trigger>
+								{#snippet child({ props })}
+									<Sidebar.MenuButton {...props}>
+										{#snippet tooltipContent()}
+											{mainItem.title}
+										{/snippet}
+										{#if mainItem.icon}
+											<mainItem.icon />
+										{/if}
+										<span>{mainItem.title}</span>
+										<ChevronRight
+											class="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90"
+										/>
+									</Sidebar.MenuButton>
+								{/snippet}
+							</Collapsible.Trigger>
+							<Collapsible.Content>
+								{#if mainItem.items}
+									<Sidebar.MenuSub>
+										{#each mainItem.items as subItem, idx}
+											<Sidebar.MenuSubItem>
+												<Sidebar.MenuSubButton
+													isActive={selectedMenu == mainItem.title && selectedIdx == idx}
+												>
+													{#snippet child({ props })}
+														<button
+															type="button"
+															onclick={() => {
+																onSubMenuClick(subItem, mainItem.title, idx);
+															}}
+															{...props}
+														>
+															<span>{subItem.title}</span>
+														</button>
+													{/snippet}
+												</Sidebar.MenuSubButton>
+											</Sidebar.MenuSubItem>
+										{/each}
+									</Sidebar.MenuSub>
+								{/if}
+							</Collapsible.Content>
+						</Sidebar.MenuItem>
+					{/snippet}
 				</Collapsible.Root>
 			{/if}
 		{/each}

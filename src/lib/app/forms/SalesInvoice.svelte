@@ -26,6 +26,7 @@
         buildInvoiceData,
 		time
     } from '$lib/utils/common';
+    import { generateInvoicePdf } from '$lib/utils/invoice-pdf';
     import type {
     	BranchOwnerDetailsType,
     	InvoiceProductType,
@@ -484,10 +485,8 @@
     const openInvoice = async () => {
         const invoicePayload = await buildInvoicePayload();
 
-        invoke<ArrayBuffer>("generate_pdf", { jsonData: JSON.stringify(invoicePayload) })
-            .then((pdfBuffer) => {
-                const blob = new Blob([pdfBuffer], { type: "application/pdf" });
-
+        generateInvoicePdf(invoicePayload)
+            .then((blob) => {
                 openInvoiceDialog = true;
                 // wait for 200ms, for smooth animation of sheet 
                 time(250).then(() => invoicePDFBlob = blob);

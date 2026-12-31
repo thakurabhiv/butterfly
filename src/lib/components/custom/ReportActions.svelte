@@ -13,6 +13,8 @@
 		columns: string[];
 		rows: (string | number)[][];
 		summary?: ReportSummary[];
+		pdfCommand?: string;
+		pdfData?: unknown;
 	};
 
 	let {
@@ -21,7 +23,9 @@
 		filters = '',
 		columns,
 		rows,
-		summary = []
+		summary = [],
+		pdfCommand = 'generate_report_pdf',
+		pdfData
 	}: ReportActionsProps = $props();
 
 	let reportPDFBlob: Blob | null = $state(null);
@@ -33,16 +37,17 @@
 	async function openPDF() {
 		if (!rows.length) return;
 		try {
-			const pdfBuffer = await invoke<ArrayBuffer>('generate_report_pdf', {
-				jsonData: JSON.stringify({
-					title,
-					financial_year: financialYear,
-					filters: filters || `FY ${financialYear}`,
-					generated_at: new Date().toLocaleString('en-GB'),
-					summary,
-					columns,
-					rows
-				})
+			const reportData = pdfData ?? {
+				title,
+				financial_year: financialYear,
+				filters: filters || `FY ${financialYear}`,
+				generated_at: new Date().toLocaleString('en-GB'),
+				summary,
+				columns,
+				rows
+			};
+			const pdfBuffer = await invoke<ArrayBuffer>(pdfCommand, {
+				jsonData: JSON.stringify(reportData)
 			});
 			reportPDFBlob = new Blob([pdfBuffer], { type: 'application/pdf' });
 			reportPDFDialog = true;
