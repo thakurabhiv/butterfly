@@ -4,6 +4,9 @@
 
 	import Grid, { ColumnType, type Column } from '$lib/app/Grid.svelte';
 	import * as Select from '$lib/components/ui/select';
+	import * as Sheet from '$lib/components/ui/sheet';
+	import KPDFViewer from '$lib/components/custom/KPDFViewer.svelte';
+	import { Button } from '$lib/components/ui/button';
 	import KField from '$lib/components/custom/KField.svelte';
 	import { ScrollArea } from '$lib/components/ui/scroll-area';
 	import { formatAmount } from '$lib/utils/common';
@@ -46,6 +49,9 @@
 	let financialYear = $state('');
 	let rows: SalesRegisterRow[] = $state([]);
 	let loading = $state(false);
+	let reportPDFBlob: Blob | null = $state(null);
+	let reportPDFDialog = $state(false);
+	let reportName = $derived(`Sales_Register_${financialYear || 'Report'}.pdf`);
 
 	const selectedYearLabel = $derived(
 		financialYears.find((year) => year.value === financialYear)?.label ?? 'Select Year'
@@ -104,6 +110,62 @@
 		}
 	}
 
+	async function openReport() {
+		if (!financialYear || rows.length === 0) return;
+
+		try {
+			const reportData = {
+				financial_year: financialYear,
+				summary: {
+					invoice_count: totalInvoices,
+					tax_collected: totalTax,
+					total_sales: totalSales
+				},
+				rows: rows.map((row) => ({
+					invoice_number: row.invoice_number,
+					invoice_date: row.invoice_date
+						? new Date(row.invoice_date).toLocaleDateString('en-GB')
+						: '--',
+					vendor_name: row.vendor_name,
+					amount: Number(row.amount || 0),
+					pkg_charges: Number(row.pkg_charges || 0),
+					taxable_amount: Number(row.taxable_amount || 0),
+					tax1: Number(row.tax1 || 0),
+					tax2: Number(row.tax2 || 0),
+					tax3: Number(row.tax3 || 0),
+					total_amount: Number(row.total_amount || 0)
+				}))
+			};
+			const pdfBuffer = await invoke<ArrayBuffer>('generate_sales_report_pdf', {
+				jsonData: JSON.stringify(reportData)
+			});
+			reportPDFBlob = new Blob([pdfBuffer], { type: 'application/pdf' });
+			reportPDFDialog = true;
+		} catch (error) {
+			TOAST_UPDATES.set({
+				title: 'Error',
+				description: `Unable to generate sales register: ${error}`,
+				type: ToastMessageType.ERROR
+			});
+		}
+	}
+
+	function onReportSave(event: { name: string; filePath: string }) {
+		TOAST_UPDATES.set({
+			title: 'Success',
+			description: `${event.name} saved successfully at ${event.filePath}`,
+			type: ToastMessageType.SUCCESS
+		});
+	}
+
+	function onReportSaveError(error: unknown) {
+		TOAST_UPDATES.set({
+			title: 'Error',
+			description: `Unable to save sales register: ${error}`,
+			type: ToastMessageType.ERROR
+		});
+	}
+
 	function onFinancialYearChange(value: string) {
 		financialYear = value;
 		loadReport();
@@ -129,6 +191,14 @@
 					</Select.Content>
 				</Select.Root>
 			</KField>
+			<Button
+				variant="secondary"
+				size="sm"
+				onclick={openReport}
+				disabled={loading || rows.length === 0}
+			>
+				Print / Export
+			</Button>
 		</div>
 		<div class="mt-4 grid gap-3 sm:grid-cols-3">
 			<div class="rounded-lg border bg-card px-4 py-3">
@@ -169,4 +239,20 @@
 			{/if}
 		</div>
 	</ScrollArea>
+
+	<Sheet.Root bind:open={reportPDFDialog}>
+		<Sheet.Content side="right" class="p-1 sm:max-w-none">
+			{#if reportPDFBlob}
+				<KPDFViewer
+					name={reportName}
+					src={reportPDFBlob}
+					onPrintEnd={() => (reportPDFDialog = false)}
+					onSave={onReportSave}
+					onSaveError={onReportSaveError}
+				/>
+			{:else}
+				<div class="p-4">Generating report...</div>
+			{/if}
+		</Sheet.Content>
+	</Sheet.Root>
 </div>
