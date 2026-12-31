@@ -70,6 +70,7 @@ pub fn run() {
             commands::sales_invoice::update_invoice_data,
             commands::sales_invoice::find_sales_invoice_number,
             commands::sales_invoice::get_invoice_with_details,
+            commands::sales_invoice::get_invoice_with_details_by_id,
             commands::common::get_qr_code,
             commands::common::find_states,
             commands::common::get_state,

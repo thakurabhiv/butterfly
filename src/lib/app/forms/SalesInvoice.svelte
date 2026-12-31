@@ -7,14 +7,13 @@
     import { ScrollArea } from '$lib/components/ui/scroll-area';
     import * as Select from '$lib/components/ui/select';
     import { Separator } from '$lib/components/ui/separator';
-    import * as Sheet from '$lib/components/ui/sheet';
 
     import type { z } from 'zod';
 
     import Grid, { ColumnType, type Column } from '$lib/app/Grid.svelte';
     import KAutoComplete from '$lib/components/custom/KAutoComplete.svelte';
     import KField from '$lib/components/custom/KField.svelte';
-    import KPDFViewer from '$lib/components/custom/KPDFViewer.svelte';
+    import InvoicePdfViewer from '$lib/components/custom/InvoicePdfViewer.svelte';
 
     import {
     	Mode,
@@ -506,29 +505,6 @@
             });
     };
 
-    const onInvoiceSave = async (event: any) => {
-        const invoiceName = event.name;
-        const savedPath = event.filePath;
-
-        openInvoiceDialog = false;
-        await time(250);
-        const toastMessage: ToastMessage = {
-            title: 'Success',
-            description: `${invoiceName} saved successfully at path ${savedPath}`,
-            type: ToastMessageType.SUCCESS,
-        };
-        TOAST_UPDATES.set(toastMessage);
-    };
-
-    const onInvoiceSaveError = (error: any) => {
-        const toastMessage: ToastMessage = {
-            title: 'Error',
-            description: `Error while saving invoice: ${error}`,
-            type: ToastMessageType.ERROR,
-        };
-        TOAST_UPDATES.set(toastMessage);
-    };
-
     const buildInvoicePayload = async () => {
         type InvoiceDetailInferType = z.infer<typeof InvoiceDetailsSchema>;
         let vendorState = await invoke("get_state", { stateId: vendorFormData.state_id }) as StateListType;
@@ -873,21 +849,5 @@
             </div>
         </div>
     </ScrollArea>
-    <Sheet.Root bind:open={openInvoiceDialog}>
-        <Sheet.Content side="right" class="sm:max-w-none p-1">
-            <div>
-                {#if invoicePDFBlob}
-                    <KPDFViewer
-                        name={invoiceName}
-                        src={invoicePDFBlob}
-                        onPrintEnd={() => openInvoiceDialog = false}
-                        onSave={onInvoiceSave}
-                        onSaveError={onInvoiceSaveError}
-                    />
-                {:else}
-                    <div>Loading invoice</div>
-                {/if}
-            </div>
-        </Sheet.Content>
-    </Sheet.Root>
+    <InvoicePdfViewer bind:open={openInvoiceDialog} name={invoiceName} src={invoicePDFBlob} />
 </div>

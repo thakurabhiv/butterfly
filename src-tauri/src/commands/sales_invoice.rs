@@ -104,3 +104,22 @@ pub fn get_invoice_with_details(
     sales_invoice::get_invoice_with_details(invoice_summary, &mut conn)
         .map_err(|err| err.to_string())
 }
+
+#[tauri::command]
+pub fn get_invoice_with_details_by_id(
+    handle: tauri::AppHandle,
+    invoice_id: i32,
+) -> Result<
+    (
+        InvoiceSummary,
+        VendorDetail,
+        TaxDetail,
+        Vec<InvoiceDetailsWithProduct>,
+    ),
+    String,
+> {
+    let mut conn = establish_connection(handle).map_err(|err| err.to_string())?;
+
+    sales_invoice::get_invoice_with_details_by_id(invoice_id, &mut conn)
+        .map_err(|err| err.to_string())
+}

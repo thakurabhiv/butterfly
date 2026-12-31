@@ -379,3 +379,24 @@ pub fn get_invoice_with_details(
 
     Ok((invoice_summary, vd, td, de))
 }
+
+pub fn get_invoice_with_details_by_id(
+    invoice_id: i32,
+    conn: &mut MysqlConnection,
+) -> Result<
+    (
+        InvoiceSummary,
+        VendorDetail,
+        TaxDetail,
+        Vec<InvoiceDetailsWithProduct>,
+    ),
+    DieselError,
+> {
+    use crate::schema::invoice_summary;
+
+    let invoice_summary = invoice_summary::table
+        .find(invoice_id)
+        .first::<InvoiceSummary>(conn)?;
+
+    get_invoice_with_details(invoice_summary, conn)
+}
