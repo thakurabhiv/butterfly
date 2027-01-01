@@ -4,6 +4,7 @@
 	import ChevronRight from 'lucide-svelte/icons/chevron-right';
 	import { onMount } from 'svelte';
 	import { type Component } from 'svelte';
+	import { APP_NAVIGATION_STATE } from '$lib/app/state.svelte';
 
 	type SubMenuItem = {
 		key: string;
@@ -34,22 +35,36 @@
 
 	let selectedMenu = $state('');
 	let selectedIdx = $state(-1);
-	const onSubMenuClick = (menuItem: SubMenuItem, menuName: string, idx: number) => {
+	let openMenus = $state<Record<string, boolean>>({});
+
+	const onSubMenuClick = (
+		menuItem: SubMenuItem,
+		menuName: string,
+		menuKey: string,
+		idx: number
+	) => {
 		component = menuItem.component;
 
 		selectedMenu = menuName;
 		selectedIdx = idx;
+		APP_NAVIGATION_STATE.activeKey = menuItem.key;
+		APP_NAVIGATION_STATE.context = null;
+		openMenus[menuKey] = true;
 
 		breadcrumbElements = [menuName, menuItem.title];
 	};
 
 	onMount(() => {
+		for (const item of items) {
+			if (item.items) openMenus[item.key] = item.isActive ?? false;
+		}
+
 		const firstMenu = items.find((item) => item.component || item.items?.length);
 		const firstSubMenu = firstMenu?.items?.[0];
 		if (firstMenu?.component && !component) {
 			onMainMenuClick(firstMenu);
 		} else if (firstMenu && firstSubMenu && !component) {
-			onSubMenuClick(firstSubMenu, firstMenu.title, 0);
+			onSubMenuClick(firstSubMenu, firstMenu.title, firstMenu.key, 0);
 		}
 	});
 
@@ -59,6 +74,8 @@
 		component = menuItem.component;
 		selectedMenu = menuItem.title;
 		selectedIdx = -1;
+		APP_NAVIGATION_STATE.activeKey = menuItem.key;
+		APP_NAVIGATION_STATE.context = null;
 		breadcrumbElements = [menuItem.title];
 	};
 
@@ -84,9 +101,22 @@
 		if (menuItem.component) {
 			onMainMenuClick(menuItem);
 		} else if (menuItem.items?.[0]) {
-			onSubMenuClick(menuItem.items[0], menuItem.title, 0);
+			onSubMenuClick(menuItem.items[0], menuItem.title, menuItem.key, 0);
 		}
 	};
+
+	const isMainMenuActive = (menuItem: MainMenuItem) => {
+		return (
+			APP_NAVIGATION_STATE.activeKey === menuItem.key ||
+			Boolean(menuItem.items?.some((item) => item.key === APP_NAVIGATION_STATE.activeKey))
+		);
+	};
+
+	$effect(() => {
+		const activeKey = APP_NAVIGATION_STATE.activeKey;
+		const activeParent = items.find((item) => item.items?.some((subItem) => subItem.key === activeKey));
+		if (activeParent) openMenus[activeParent.key] = true;
+	});
 </script>
 
 <svelte:window onkeydown={handleShortcut} />
@@ -98,7 +128,7 @@
 			{#if mainItem.component && !mainItem.items}
 				<Sidebar.MenuItem>
 					<Sidebar.MenuButton
-						isActive={selectedMenu === mainItem.title}
+						isActive={isMainMenuActive(mainItem)}
 						onclick={() => onMainMenuClick(mainItem)}
 					>
 						{#snippet tooltipContent()}
@@ -111,7 +141,11 @@
 					</Sidebar.MenuButton>
 				</Sidebar.MenuItem>
 			{:else}
-				<Collapsible.Root open={mainItem.isActive} class="group/collapsible">
+				<Collapsible.Root
+					open={openMenus[mainItem.key] ?? mainItem.isActive ?? false}
+					onOpenChange={(open) => (openMenus[mainItem.key] = open)}
+					class="group/collapsible"
+				>
 					{#snippet child({ props })}
 						<Sidebar.MenuItem {...props}>
 							<Collapsible.Trigger>
@@ -141,13 +175,13 @@
 										{#each mainItem.items as subItem, idx}
 											<Sidebar.MenuSubItem>
 												<Sidebar.MenuSubButton
-													isActive={selectedMenu == mainItem.title && selectedIdx == idx}
+												isActive={APP_NAVIGATION_STATE.activeKey === subItem.key}
 												>
 													{#snippet child({ props })}
 														<button
 															type="button"
 															onclick={() => {
-																onSubMenuClick(subItem, mainItem.title, idx);
+																onSubMenuClick(subItem, mainItem.title, mainItem.key, idx);
 															}}
 															{...props}
 														>

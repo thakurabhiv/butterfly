@@ -16,6 +16,8 @@
 	export type KAutoCompleteAttributes = WithElementRef<HTMLInputAttributes> & {
 		onSelection?: Function,
 		onEmpty?: Function,
+		onCreate?: Function,
+		createLabel?: string,
 		data: Data,
 		threshold?: number,
 		debounce?: number,
@@ -27,6 +29,8 @@
 		data,
 		onSelection = () => {},
 		onEmpty = () => {},
+		onCreate = undefined,
+		createLabel = 'Create new',
 		threshold = DEFAULT_THRESHOLD,
 		debounce = DEFAULT_DEBOUNCE,
 		mode = "strict",
@@ -78,7 +82,7 @@
 		if (Array.isArray(data.src)) {
 			filteredData = filter(data.src, data.key, text);
 			isDataLoading = false;
-			show = filteredData.length > 0;
+			show = filteredData.length > 0 || Boolean(onCreate);
 		} else if (data.src instanceof Function) {
 			if (data.src.constructor.name == 'AsyncFunction') {
 				(data.src(text) as Promise<any[]>)
@@ -87,7 +91,7 @@
 					filteredData = value
 					isDataLoading = false;
 					cursor = -1;
-					show = filteredData.length > 0;
+					show = filteredData.length > 0 || Boolean(onCreate);
 				})
 				.catch((err) => {
 					if (currentRequest !== requestId) return;
@@ -141,6 +145,9 @@
 				if (cursor >= 0) {
 					event.preventDefault();
 					selectItem(cursor);
+				} else if (onCreate && !filteredData.length) {
+					event.preventDefault();
+					onCreate();
 				}
 				break;
 			case "Escape":
@@ -199,6 +206,18 @@
 						{_data}
 					</div>
 				{/each}
+				{#if !filteredData.length && onCreate}
+					<button
+						type="button"
+						class="w-full px-2 py-1 text-left text-sm text-primary hover:bg-accent"
+						onmousedown={(event) => {
+							event.preventDefault();
+							onCreate();
+						}}
+					>
+						+ {createLabel}
+					</button>
+				{/if}
 		</div>
 	{/if}
 </div>

@@ -28,28 +28,32 @@
     /**
 	 * @param {{ preventDefault: () => void; }} evt
 	 */
-    function onSubmit(evt: any) {
+    async function onSubmit(evt: SubmitEvent) {
         evt.preventDefault();
 
-        isLoading = true
-        setTimeout(() => {
-            isLoading = false
-            if (username?.toLowerCase() == "admin" && password?.toLowerCase() == "password") {
-                LOGIN_STATE.isLoggedIn = true
-            } else {
-                let toastMessage: ToastMessage = {
-					title: "Invalid Login",
-					description: "Please enter correct username and password",
-					type: ToastMessageType.WARNING
-				}
-				TOAST_UPDATES.set(toastMessage);
+        isLoading = true;
+        await new Promise((resolve) => setTimeout(resolve, 100));
 
-                tick().then(() => {
-                    reset();
-                    usernameInput.focus();
-                });
-            }
-        }, 100)
+        const validCredentials =
+            username.trim().toLowerCase() === 'admin' &&
+            password.trim().toLowerCase() === 'password';
+
+        if (validCredentials) {
+            LOGIN_STATE.isLoggedIn = true;
+            isLoading = false;
+            return;
+        }
+
+        isLoading = false;
+        const toastMessage: ToastMessage = {
+            title: 'Invalid Login',
+            description: 'Please enter correct username and password',
+            type: ToastMessageType.WARNING
+        };
+        TOAST_UPDATES.set(toastMessage);
+
+        await tick();
+        reset();
     }
 </script>
 

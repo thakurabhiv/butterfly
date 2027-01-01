@@ -26,10 +26,9 @@
         PDFDocumentProxy, PageViewport
     } from 'pdfjs-dist/types/src/pdf';
     import type { RenderParameters } from 'pdfjs-dist/types/src/display/api';
-	import PrintJS from 'print-js';
-
-	import { time, blobToBase64, blobToUint8Array, log } from '$lib/utils/common';
+	import { time, blobToUint8Array, log } from '$lib/utils/common';
 	import { invoke } from "@tauri-apps/api/core";
+	import { printInvoicePdf } from '$lib/utils/invoice-pdf';
 
 	let {
 		name,
@@ -127,21 +126,12 @@
     }
 
 	const printPDF = async () => {
-        let base64PDF = await blobToBase64(src as unknown as Blob);
-        const indexOfComma = base64PDF.indexOf(",");
-        if (indexOfComma != -1) {
-            base64PDF = base64PDF.substring(indexOfComma + 1);
-        }
-        
-        PrintJS({
-			printable: base64PDF,
-			type: "pdf",
-			base64: true,
-			onLoadingEnd: onPrinterLoadingEnd,
-			showModal: true,
-			modalMessage: `Loading document ${name}`,
-			documentTitle: name
-		});
+		try {
+			await printInvoicePdf(src, name);
+			onPrinterLoadingEnd();
+		} catch (error) {
+			log(`Error while printing invoice: ${error}`, "error");
+		}
     }
 
 	const saveFile = () => {

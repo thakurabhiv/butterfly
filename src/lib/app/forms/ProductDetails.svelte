@@ -14,6 +14,7 @@
     import { ProductDetailsSchema, type ProductDetailsType, getInitialObject } from '$lib/utils/schemas';
     import { removeEmptyFields } from '$lib/utils/common';
     import { TOAST_UPDATES, ToastMessageType } from "$lib/utils/stores";
+    import { APP_NAVIGATION_STATE } from '$lib/app/state.svelte';
 
     import { invoke } from '@tauri-apps/api/core';
 
@@ -100,6 +101,19 @@
         shortDescInput.focus();
     }
 
+    const applyNavigationContext = async () => {
+        if (APP_NAVIGATION_STATE.activeKey !== 'product-master') return;
+
+        const product = APP_NAVIGATION_STATE.context?.product as ProductDetailsType | undefined;
+        if (!product) return;
+
+        formData = product;
+        mode = "UPDATE";
+        APP_NAVIGATION_STATE.context = null;
+        await tick();
+        shortDescInput.focus();
+    };
+
     const data = {
         src: async (query: string) => {
             return await invoke("find_products", { query })
@@ -108,7 +122,14 @@
         key: "short_name"
     };
 
-    onMount(loadGridData)
+    onMount(async () => {
+        loadGridData();
+        await applyNavigationContext();
+    });
+
+    $effect(() => {
+        if (shortDescInput) void applyNavigationContext();
+    });
 </script>
 
 <div class="grid grid-flow-row grid-rows-defaultFormFr h-full">

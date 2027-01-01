@@ -82,6 +82,7 @@ pub fn run() {
             commands::common::open_dialog_for_file_save,
             commands::common::write_file_content,
             commands::invoice_generation::generate_pdf,
+            commands::invoice_generation::print_pdf,
             commands::invoice_generation::generate_sales_report_pdf,
             commands::invoice_generation::generate_report_pdf,
             commands::backup::authenticate_google_account_for_backup,

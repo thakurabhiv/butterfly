@@ -169,7 +169,9 @@
 		avatar: userIcon
 	});
 
-	const navigateTo = (target: string) => {
+	const navigateTo = (target: string, context?: Record<string, unknown>) => {
+		APP_NAVIGATION_STATE.activeKey = target;
+		APP_NAVIGATION_STATE.context = context ?? null;
 		const mainItem = data.navMain.find((item) => item.key === target);
 		if (mainItem?.component) {
 			component = mainItem.component;

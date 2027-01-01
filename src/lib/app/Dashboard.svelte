@@ -17,7 +17,7 @@
 	import ReceiptText from 'lucide-svelte/icons/receipt-text';
 	import Users from 'lucide-svelte/icons/users';
 	import { buildInvoiceData, formatAmount, formatDate } from '$lib/utils/common';
-	import { generateInvoicePdf } from '$lib/utils/invoice-pdf';
+	import { generateInvoicePdf, printInvoicePdf } from '$lib/utils/invoice-pdf';
 	import type {
 		BranchOwnerDetailsType,
 		ProductDetailsType,
@@ -182,11 +182,8 @@
 		}
 	}
 
-	async function openInvoice(row: SalesRow) {
+	async function buildInvoicePdf(row: SalesRow): Promise<Blob> {
 		const request = ++invoiceRequest;
-		invoiceName = `Invoice_${row.invoice_number}.pdf`;
-		invoicePDFBlob = null;
-		invoicePDFDialog = true;
 
 		try {
 			const [summary, vendor, taxDetails, productList] = await invoke<InvoiceLookupResult>(
@@ -231,17 +228,42 @@
 				taxDetails
 			);
 			if (request === invoiceRequest) {
-				invoicePDFBlob = await generateInvoicePdf(invoicePayload);
+				return await generateInvoicePdf(invoicePayload);
 			}
+			throw new Error('Invoice request was superseded');
 		} catch (error) {
-			if (request === invoiceRequest) {
-				invoicePDFDialog = false;
-				TOAST_UPDATES.set({
-					title: 'Unable to open invoice',
-					description: String(error),
-					type: ToastMessageType.ERROR
-				});
-			}
+			throw error;
+		}
+	}
+
+	async function openInvoice(row: SalesRow) {
+		invoiceName = `Invoice_${row.invoice_number}.pdf`;
+		invoicePDFBlob = null;
+		invoicePDFDialog = true;
+
+		try {
+			invoicePDFBlob = await buildInvoicePdf(row);
+		} catch (error) {
+			invoicePDFDialog = false;
+			TOAST_UPDATES.set({
+				title: 'Unable to open invoice',
+				description: String(error),
+				type: ToastMessageType.ERROR
+			});
+		}
+	}
+
+	async function printInvoice(row: SalesRow) {
+		const name = `Invoice_${row.invoice_number}.pdf`;
+		try {
+			const pdf = await buildInvoicePdf(row);
+			await printInvoicePdf(pdf, name);
+		} catch (error) {
+			TOAST_UPDATES.set({
+				title: 'Unable to print invoice',
+				description: String(error),
+				type: ToastMessageType.ERROR
+			});
 		}
 	}
 
@@ -439,7 +461,7 @@
 												title="Print / PDF"
 												onclick={(event) => {
 													event.stopPropagation();
-													void openInvoice(row);
+													void printInvoice(row);
 												}}
 											>
 												<Printer class="h-4 w-4" />

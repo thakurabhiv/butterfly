@@ -15,11 +15,15 @@ const APP_UI_STATE: AppUi = $state({
 });
 
 type AppNavigation = {
-    goTo: ((target: string) => void) | null;
+    goTo: ((target: string, context?: Record<string, unknown>) => void) | null;
+    activeKey: string;
+    context: Record<string, unknown> | null;
 };
 
 const APP_NAVIGATION_STATE: AppNavigation = $state({
-    goTo: null
+    goTo: null,
+    activeKey: '',
+    context: null
 });
 
 export {
