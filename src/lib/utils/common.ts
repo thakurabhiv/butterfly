@@ -14,7 +14,7 @@ import type {
 import type { InvoiceDetailsSchema } from '$lib/utils/schemas';
 import { APP_UI_STATE } from '$lib/app/state.svelte';
 
-const AMOUNT_FORMATTER = new Intl.NumberFormat('en-in', {
+const AMOUNT_FORMATTER = new Intl.NumberFormat('en-IN', {
 	style: 'currency',
 	currency: 'INR'
 });

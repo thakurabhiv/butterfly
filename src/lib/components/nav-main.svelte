@@ -6,16 +6,19 @@
 	import { type Component } from 'svelte';
 
 	type SubMenuItem = {
+		key: string;
 		title: string;
 		component: Component;
 		isActive?: boolean;
 	};
 	type MainMenuItem = {
+		key: string;
 		title: string;
 		url: string;
 		icon?: any;
 		component?: Component;
 		isActive?: boolean;
+		shortcut?: string;
 		items?: SubMenuItem[];
 	};
 
@@ -58,10 +61,38 @@
 		selectedIdx = -1;
 		breadcrumbElements = [menuItem.title];
 	};
+
+	const isTextField = (target: EventTarget | null) => {
+		return (
+			target instanceof HTMLInputElement ||
+			target instanceof HTMLTextAreaElement ||
+			target instanceof HTMLSelectElement ||
+			(target instanceof HTMLElement && target.isContentEditable)
+		);
+	};
+
+	const handleShortcut = (event: KeyboardEvent) => {
+		if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || isTextField(event.target)) {
+			return;
+		}
+
+		const shortcut = `Alt+${event.key.toUpperCase()}`;
+		const menuItem = items.find((item) => item.shortcut === shortcut);
+		if (!menuItem) return;
+
+		event.preventDefault();
+		if (menuItem.component) {
+			onMainMenuClick(menuItem);
+		} else if (menuItem.items?.[0]) {
+			onSubMenuClick(menuItem.items[0], menuItem.title, 0);
+		}
+	};
 </script>
 
+<svelte:window onkeydown={handleShortcut} />
+
 <Sidebar.Group>
-	<Sidebar.GroupLabel>Menus</Sidebar.GroupLabel>
+	<Sidebar.GroupLabel>Butterfly</Sidebar.GroupLabel>
 	<Sidebar.Menu>
 		{#each items as mainItem (mainItem.title)}
 			{#if mainItem.component && !mainItem.items}
@@ -93,6 +124,11 @@
 											<mainItem.icon />
 										{/if}
 										<span>{mainItem.title}</span>
+										{#if mainItem.shortcut}
+											<kbd class="ml-auto text-[0.65rem] font-normal text-sidebar-foreground/60 group-data-[collapsible=icon]:hidden">
+												{mainItem.shortcut}
+											</kbd>
+										{/if}
 										<ChevronRight
 											class="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90"
 										/>

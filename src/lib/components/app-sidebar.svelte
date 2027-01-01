@@ -36,69 +36,86 @@
 		],
 		navMain: [
 			{
+				key: 'dashboard',
 				title: 'Dashboard',
 				url: '#',
 				icon: LayoutDashboard,
+				shortcut: 'Alt+D',
 				isActive: true,
 				component: Dashboard
 			},
 			{
+				key: 'masters',
 				title: 'Masters',
 				url: '#',
 				icon: Masters,
 				isActive: true,
 				items: [
 					{
+						key: 'branch-owner',
 						title: 'Branch Owner Details',
 						component: Forms.BranchOwnerDetails
 					},
 					{
+						key: 'tax-master',
 						title: 'Tax Master',
 						component: Forms.TaxDetails
 					},
 					{
+						key: 'product-master',
 						title: 'Product Master',
 						component: Forms.ProductDetails
 					},
 					{
-						title: 'Vendor Master',
+						key: 'customer-master',
+						title: 'Customer Master',
 						component: Forms.VendorDetails
 					}
 				]
 			},
 			{
+				key: 'transactions',
 				title: 'Transactions',
 				url: '#',
 				icon: Transactions,
+				shortcut: 'Alt+T',
 				items: [
 					{
+						key: 'sales-invoice',
 						title: 'Sales Invoice',
 						component: Forms.SalesInvoice
 					}
 				]
 			},
 			{
+				key: 'reports',
 				title: 'Reports',
 				url: '#',
 				icon: ReportsIcon,
+				shortcut: 'Alt+R',
 				items: [
 					{
+						key: 'sales-report',
 						title: 'Sales Report',
 						component: Reports.SalesReport
 					},
 					{
+						key: 'sales-summary',
 						title: 'Sales Summary',
 						component: Reports.SalesSummary
 					},
 					{
-						title: 'Vendor-wise Sales',
+						key: 'customer-sales-report',
+						title: 'Customer-wise Sales',
 						component: Reports.VendorSalesReport
 					},
 					{
+						key: 'product-sales-report',
 						title: 'Product-wise Sales',
 						component: Reports.ProductSalesReport
 					},
 					{
+						key: 'tax-report',
 						title: 'GST / Tax Report',
 						component: Reports.TaxReport
 					}
@@ -134,6 +151,7 @@
 	// import TeamSwitcher from "$lib/components/team-switcher.svelte";
 	import * as Sidebar from '$lib/components/ui/sidebar/index.js';
 	import type { Component, ComponentProps } from 'svelte';
+	import { APP_NAVIGATION_STATE } from '$lib/app/state.svelte';
 
 	let {
 		ref = $bindable(null),
@@ -151,7 +169,26 @@
 		avatar: userIcon
 	});
 
+	const navigateTo = (target: string) => {
+		const mainItem = data.navMain.find((item) => item.key === target);
+		if (mainItem?.component) {
+			component = mainItem.component;
+			breadcrumbElements = [mainItem.title];
+			return;
+		}
+
+		for (const item of data.navMain) {
+			const subItem = item.items?.find((entry) => entry.key === target);
+			if (subItem) {
+				component = subItem.component;
+				breadcrumbElements = [item.title, subItem.title];
+				return;
+			}
+		}
+	};
+
 	onMount(() => {
+		APP_NAVIGATION_STATE.goTo = navigateTo;
 		let iconUrl: string | undefined;
 
 		void invoke<
@@ -187,6 +224,9 @@
 			.catch(() => {});
 
 		return () => {
+			if (APP_NAVIGATION_STATE.goTo === navigateTo) {
+				APP_NAVIGATION_STATE.goTo = null;
+			}
 			if (iconUrl) URL.revokeObjectURL(iconUrl);
 		};
 	});

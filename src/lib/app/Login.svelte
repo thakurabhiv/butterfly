@@ -54,9 +54,9 @@
 </script>
 
 <div
-	class="relative grid min-h-screen place-items-center bg-muted/30 px-4 py-8"
+	class="relative grid min-h-screen place-items-center bg-background px-4 py-8"
 >
-    <div class="w-full max-w-sm border-t-2 border-primary bg-card p-8 shadow-sm">
+    <div class="w-full max-w-sm border border-border border-t-2 border-t-primary bg-card p-8 shadow-lg">
         <div class="mb-7 text-center">
             <div class="mb-5 flex items-center justify-center gap-2">
                 <img src="/app-icon.svg" alt="Butterfly app icon" class="h-8 w-8" />

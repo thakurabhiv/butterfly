@@ -105,9 +105,17 @@
 				TOAST_UPDATES.set(toastData);
 			});
 	}
+
+	const storageStatus = $derived(
+		nextBackupTime === 'Schedule unavailable' ? 'Local storage ready' : 'Backup status available'
+	);
 </script>
 
 <Sidebar.Menu>
+	<div class="px-2 pb-2 text-[0.7rem] text-sidebar-foreground/70">
+		<span class="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+		{storageStatus}
+	</div>
 	<Sidebar.MenuItem>
 		<DropdownMenu.Root>
 			<DropdownMenu.Trigger>
