@@ -527,9 +527,9 @@
     onMount(initSetup)
 </script>
 
-<div class="grid grid-flow-row h-full">
+<div class="grid grid-flow-row h-full bg-background">
     <ScrollArea>
-        <div class="mx-4">
+        <div class="mx-auto w-full max-w-7xl px-4 py-4">
             <div class="grid grid-flow-col gap-2 w-max mt-3">
                 <KField
                     label="Financial Year"
@@ -736,7 +736,7 @@
                         </KField>
                     </div>
                     <div class="grid grid-flow-col grid-cols-2">
-                        <div id="actionButtons" class="flex gap-3 mt-3">
+                        <div id="actionButtons" class="flex gap-3 border-t pt-3">
                             <Button onclick={onProductAdd}>
                                 { invoiceProductDataMode == Mode.ADD ? "Add" : "Update" }
                             </Button>
@@ -839,7 +839,7 @@
                     />
                 </KField>
             </div>
-            <div id="actionButtons" class="pb-3 flex gap-3 items-center mt-3">
+            <div id="actionButtons" class="flex items-center gap-3 border-t bg-card/40 pb-3 pt-3">
                 <Button onclick={save}>{invoiceMode == Mode.ADD ? "Save" : "Update"}</Button>
                 <Button variant="destructive" class="bg-red-600" onclick={resetAll}>Reset</Button>
                 {#if showInvoice}

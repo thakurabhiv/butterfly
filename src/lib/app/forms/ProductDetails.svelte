@@ -111,9 +111,9 @@
     onMount(loadGridData)
 </script>
 
-<div class="grid grid-flow-row grid-rows-defaultFormFr h-full">
+<div class="grid grid-flow-row grid-rows-defaultFormFr h-full bg-background">
     <div class="grid">
-        <div id="input_form_area" class="mx-4">
+        <div id="input_form_area" class="mx-auto w-full max-w-5xl px-4 pt-4">
             <div id="fields">
                 <div class="grid gap-2 grid-cols-productDetails mt-3 w-max">
                     <KField
@@ -176,7 +176,7 @@
             </div>
             <div id="buttons"></div>
         </div>
-        <div id="actionButtons" class="px-4 pt-4 pb-3 h-full flex gap-3 items-end">
+        <div id="actionButtons" class="flex h-full items-end gap-3 border-t bg-card/40 px-4 pb-3 pt-4">
 			<Button variant="secondary" onclick={save}>{mode == "SAVE" ? "Save" : "Update"}</Button>
 			<Button variant="destructive" onclick={reset}>Reset</Button>
 		</div>
