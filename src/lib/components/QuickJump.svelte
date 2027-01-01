@@ -104,11 +104,15 @@
 	};
 
 	const selectResult = (result: QuickJumpResult) => {
-		APP_NAVIGATION_STATE.goTo?.(result.target, result.context);
+		console.log('Selecting result:', result);
 		open = false;
 		query = '';
 		results = [];
 		activeIndex = -1;
+		// Wait for the activating key event to finish before mounting the destination.
+		window.setTimeout(() => {
+			APP_NAVIGATION_STATE.goTo?.(result.target, result.context);
+		}, 0);
 	};
 
 	const handleKeydown = (event: KeyboardEvent) => {
@@ -122,6 +126,7 @@
 			activeIndex = activeIndex <= 0 ? visibleResults.length - 1 : activeIndex - 1;
 		} else if (event.key === 'Enter' && activeIndex >= 0) {
 			event.preventDefault();
+			event.stopPropagation();
 			selectResult(visibleResults[activeIndex]);
 		}
 	};

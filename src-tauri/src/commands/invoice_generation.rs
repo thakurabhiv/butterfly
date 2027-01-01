@@ -24,7 +24,13 @@ pub fn generate_pdf(json_data: String) -> Result<Response, String> {
 }
 
 #[tauri::command]
-pub fn print_pdf(pdf_content: Vec<u8>) -> Result<(), String> {
+pub async fn print_pdf(pdf_content: Vec<u8>) -> Result<(), String> {
+    tokio::task::spawn_blocking(move || print_pdf_blocking(pdf_content))
+        .await
+        .map_err(|error| format!("Print task failed: {error}"))?
+}
+
+fn print_pdf_blocking(pdf_content: Vec<u8>) -> Result<(), String> {
     let timestamp = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_err(|error| format!("Failed to create print file name: {error}"))?

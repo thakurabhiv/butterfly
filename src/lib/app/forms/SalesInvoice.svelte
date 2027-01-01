@@ -200,7 +200,10 @@
         invoiceProductData.product_id = productFormData.product_id;
         invoiceProductData.short_name = productFormData.short_name;
         invoiceProductData.hsn_sac = productFormData.hsn_sac;
-        invoiceProductData.price = productFormData.price;
+        invoiceProductData.price = String(productFormData.price ?? '');
+        productFormData.price = String(productFormData.price ?? '');
+        calculateProductAmount();
+        void tick().then(() => productQuantityInput?.focus());
     }
 
     const focusProductQuantity = () => {
@@ -209,7 +212,7 @@
 
     const handleLineKeydown = (event: KeyboardEvent, lastCell = false) => {
         if (event.key !== 'Enter' && event.key !== 'Tab') return;
-        if (event.key === 'Enter') event.preventDefault();
+        event.preventDefault();
         if (lastCell && event.key === 'Enter') {
             void onProductAdd().then(() => productNameInput?.focus());
         } else if ((event.currentTarget as HTMLInputElement).id === 'product-quantity') {
@@ -609,7 +612,7 @@
 <div class="grid h-full grid-flow-row">
     <ScrollArea>
         <div class="mx-4 max-w-full pb-2">
-            <div class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3">
+            <div class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3 [&>*]:min-w-0">
                 <KField
                     label="Financial Year"
                     mandatory={true}
@@ -679,7 +682,7 @@
                 </KField>
             </div>
             <Separator />
-            <div class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-5">
+            <div class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-5 [&>*]:min-w-0">
                 <KField
                     label="Vendor Name"
                     mandatory={true}
@@ -753,7 +756,7 @@
             <Separator />
             <div class="grid min-h-[247px] grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(20rem,1fr)]">
                 <div>
-                    <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3 [&>*]:min-w-0">
                         <KField
                             label="Product Name"
                             mandatory={true}
@@ -806,7 +809,7 @@
                             />
                         </KField>
                     </div>
-                    <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3 [&>*]:min-w-0">
                         <KField
                             label="Quantity (KG)"
                             mandatory={true}
@@ -972,18 +975,12 @@
                 </div>
             {/if}
             <div class="mt-3 grid max-w-md grid-cols-1 gap-3">
-                <KField
-                    label="Total Amount (Incl Charges + Tax)"
-                    class="w-[368px]"
-                >
-                    <Input
-                        value={invoiceSummaryFormData.total_amount}
-                        type="number"
-                        class="h-8 px-2 text-right font-bold text-xl"
-                        readonly
-                        tabindex={-1}
-                    />
-                </KField>
+                <div class="flex flex-col gap-1">
+                    <span class="text-sm font-medium">Total Amount (Incl Charges + Tax)</span>
+                    <span class="text-right text-3xl font-bold tabular-nums text-green-600">
+                        {formatAmount(Number(invoiceSummaryFormData.total_amount || 0))}
+                    </span>
+                </div>
             </div>
             <div class="sticky bottom-0 z-10 -mx-4 mt-4 flex flex-wrap items-center justify-between gap-3 border-t bg-background/95 px-4 py-3 backdrop-blur">
                 <div class="flex flex-wrap gap-3 text-xs tabular-nums">

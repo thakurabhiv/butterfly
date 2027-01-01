@@ -14,6 +14,7 @@
 	import Check from 'lucide-svelte/icons/check';
 	import Plus from 'lucide-svelte/icons/plus';
 	import Printer from 'lucide-svelte/icons/printer';
+	import LoaderCircle from 'lucide-svelte/icons/loader-circle';
 	import ReceiptText from 'lucide-svelte/icons/receipt-text';
 	import Users from 'lucide-svelte/icons/users';
 	import { buildInvoiceData, formatAmount, formatDate } from '$lib/utils/common';
@@ -69,6 +70,7 @@
 	let invoicePDFBlob: Blob | null = $state(null);
 	let invoicePDFDialog = $state(false);
 	let invoiceName = $state('');
+	let printingInvoiceNumber = $state<string | null>(null);
 	let businessDetailsComplete = $state(false);
 	let customerCount = $state(0);
 	let loadRequest = 0;
@@ -255,6 +257,8 @@
 
 	async function printInvoice(row: SalesRow) {
 		const name = `Invoice_${row.invoice_number}.pdf`;
+		if (printingInvoiceNumber) return;
+		printingInvoiceNumber = row.invoice_number;
 		try {
 			const pdf = await buildInvoicePdf(row);
 			await printInvoicePdf(pdf, name);
@@ -264,6 +268,8 @@
 				description: String(error),
 				type: ToastMessageType.ERROR
 			});
+		} finally {
+			printingInvoiceNumber = null;
 		}
 	}
 
@@ -457,14 +463,19 @@
 												variant="ghost"
 												size="icon"
 												class="h-8 w-8"
+												disabled={printingInvoiceNumber === row.invoice_number}
 												aria-label={`Print invoice ${row.invoice_number}`}
-												title="Print / PDF"
+												title={printingInvoiceNumber === row.invoice_number ? 'Sending to printer...' : 'Print / PDF'}
 												onclick={(event) => {
 													event.stopPropagation();
 													void printInvoice(row);
 												}}
 											>
-												<Printer class="h-4 w-4" />
+												{#if printingInvoiceNumber === row.invoice_number}
+													<LoaderCircle class="h-4 w-4 animate-spin" aria-label="Printing" />
+												{:else}
+													<Printer class="h-4 w-4" />
+												{/if}
 											</Button>
 										</Table.Cell>
 									</Table.Row>

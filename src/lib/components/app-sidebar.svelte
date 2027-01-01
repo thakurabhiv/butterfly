@@ -170,6 +170,7 @@
 	});
 
 	const navigateTo = (target: string, context?: Record<string, unknown>) => {
+		console.log('Navigating to target:', target, 'with context:', context);
 		APP_NAVIGATION_STATE.activeKey = target;
 		APP_NAVIGATION_STATE.context = context ?? null;
 		const mainItem = data.navMain.find((item) => item.key === target);
@@ -182,6 +183,7 @@
 		for (const item of data.navMain) {
 			const subItem = item.items?.find((entry) => entry.key === target);
 			if (subItem) {
+				console.log('Navigating to subItem:', subItem);
 				component = subItem.component;
 				breadcrumbElements = [item.title, subItem.title];
 				return;

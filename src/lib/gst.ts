@@ -5,7 +5,7 @@ export type GstSplit = {
 };
 
 const paise = (value: number) => Math.round((Number.isFinite(value) ? value : 0) * 100);
-const rupees = (value: number) => paise(value) / 100;
+const rupees = (value: number) => value / 100;
 
 export function calculateGstSplit(taxable: number, rate: number, interstate: boolean): GstSplit {
 	const taxPaise = Math.round(paise(taxable) * rate / 100);
@@ -24,7 +24,8 @@ export function calculateInvoiceTotals(
 	packagingCharges = 0,
 	interstate = false
 ) {
-	const taxable = lines.reduce((sum, line) => sum + paise(line.amount), 0) + paise(packagingCharges);
+	const packagingPaise = paise(packagingCharges);
+	const taxable = lines.reduce((sum, line) => sum + paise(line.amount), 0) + packagingPaise;
 	const tax = lines.reduce(
 		(sum, line) => {
 			const split = calculateGstSplit(line.amount, line.taxRate, interstate);
@@ -36,6 +37,13 @@ export function calculateInvoiceTotals(
 		},
 		{ igst: 0, cgst: 0, sgst: 0 }
 	);
+	if (packagingPaise) {
+		const packagingRate = lines[0]?.taxRate ?? 0;
+		const split = calculateGstSplit(packagingCharges, packagingRate, interstate);
+		tax.igst += paise(split.igst);
+		tax.cgst += paise(split.cgst);
+		tax.sgst += paise(split.sgst);
+	}
 	const totalTax = tax.igst + tax.cgst + tax.sgst;
 	const grandTotal = taxable + totalTax;
 	const roundedTotal = Math.round(grandTotal / 100) * 100;
