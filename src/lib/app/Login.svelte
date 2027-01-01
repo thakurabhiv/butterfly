@@ -54,15 +54,20 @@
 </script>
 
 <div
-	class="container relative flex-col items-center h-screen justify-center grid lg:max-w-none lg:px-0"
+	class="relative grid min-h-screen place-items-center bg-muted/30 px-4 py-8"
 >
-    <div class="w-[350px]">
-        <div class="flex flex-col space-y-2 text-center">
-            <h1 class="text-2xl font-semibold tracking-tight">Login</h1>
+    <div class="w-full max-w-sm border-t-2 border-primary bg-card p-8 shadow-sm">
+        <div class="mb-7 text-center">
+            <div class="mb-5 flex items-center justify-center gap-2">
+                <img src="/app-icon.svg" alt="Butterfly app icon" class="h-8 w-8" />
+                <span class="text-lg font-semibold tracking-tight">Butterfly</span>
+            </div>
+            <h1 class="text-2xl font-semibold tracking-tight">Welcome back</h1>
+            <p class="mt-2 text-sm text-muted-foreground">Sign in to continue to your workspace.</p>
         </div>
-        <div class="grid gap-6 mt-5">
+        <div class="grid gap-6">
             <form onsubmit={onSubmit}>
-                <div class="grid gap-2">
+                <div class="grid gap-3">
                     <div class="grid gap-1">
                         <Label class="sr-only" for="username">Username</Label>
                         <Input 
@@ -77,7 +82,7 @@
                             disabled={isLoading}
                         />
                     </div>
-                    <div class="grid gap-1 mt-0.5">
+                    <div class="grid gap-1">
                         <Label class="sr-only" for="password">Password</Label>
                         <Input
                             bind:value={password}
@@ -90,8 +95,8 @@
                         />
                     </div>
                 </div>
-                <div class="grid grid-cols-2 gap-2 mt-5">
-                    <Button type="submit" disabled={isLoading}>
+                <div class="mt-6 grid grid-cols-2 gap-3">
+                    <Button class="h-10" type="submit" disabled={isLoading}>
                         {#if isLoading}
                             <Loader2 class="mr-3 h-4 w-4 animate-spin"/>
                         {:else}
@@ -99,7 +104,7 @@
                         {/if}
                         Login
                     </Button>
-                    <Button variant="secondary" onclick={reset} disabled={isLoading}>Reset</Button>
+                    <Button class="h-10" variant="secondary" onclick={reset} disabled={isLoading}>Reset</Button>
                 </div>
             </form>
         </div>

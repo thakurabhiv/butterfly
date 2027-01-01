@@ -15,6 +15,7 @@
 		summary?: ReportSummary[];
 		pdfCommand?: string;
 		pdfData?: unknown;
+		disabled?: boolean;
 	};
 
 	let {
@@ -25,7 +26,8 @@
 		rows,
 		summary = [],
 		pdfCommand = 'generate_report_pdf',
-		pdfData
+		pdfData,
+		disabled = false
 	}: ReportActionsProps = $props();
 
 	let reportPDFBlob: Blob | null = $state(null);
@@ -35,7 +37,7 @@
 	);
 
 	async function openPDF() {
-		if (!rows.length) return;
+		if (!rows.length || disabled) return;
 		try {
 			const reportData = pdfData ?? {
 				title,
@@ -78,7 +80,7 @@
 </script>
 
 <div class="mt-3 flex flex-wrap gap-2">
-	<Button variant="secondary" size="sm" onclick={openPDF} disabled={!rows.length}>
+	<Button variant="secondary" size="sm" onclick={openPDF} disabled={!rows.length || disabled}>
 		Print / Export PDF
 	</Button>
 </div>

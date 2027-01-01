@@ -83,6 +83,7 @@
 	<ReportActions
 		title="GST Tax Report"
 		financialYear={year}
+		disabled={totalTax <= 0}
 		columns={['Tax Component', 'Amount', 'Share of Total Tax']}
 		rows={reportRows}
 		summary={[

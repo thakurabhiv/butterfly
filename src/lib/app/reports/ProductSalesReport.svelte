@@ -87,6 +87,7 @@
 	<ReportActions
 		title="Product-wise Sales"
 		financialYear={year}
+		disabled={!reportRows.length}
 		columns={[
 			'Product',
 			'HSN',
