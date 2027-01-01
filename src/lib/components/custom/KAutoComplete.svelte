@@ -41,6 +41,7 @@
 	let show = $state(false);
 	let cursor = $state(-1);
 	let isDataLoading = $state(false);
+	let requestId = 0;
 
 	let inputElement: any
 	export function focus() {
@@ -60,9 +61,11 @@
 
 	const onInput = async (event: any) => {
 		const text = (event.target.value as string || '').trim();
+		const currentRequest = ++requestId;
 		if (text.length < (threshold || DEFAULT_THRESHOLD) || text.length == 0) {
 			filteredData = []
 			show = false;
+			cursor = -1;
 			onEmpty();
 			return;
 		}
@@ -80,13 +83,19 @@
 			if (data.src.constructor.name == 'AsyncFunction') {
 				(data.src(text) as Promise<any[]>)
 				.then((value) => {
+					if (currentRequest !== requestId) return;
 					filteredData = value
 					isDataLoading = false;
+					cursor = -1;
 					show = filteredData.length > 0;
 				})
 				.catch((err) => {
+					if (currentRequest !== requestId) return;
 					console.error(err);
 					isDataLoading = false;
+					filteredData = [];
+					cursor = -1;
+					show = false;
 				});
 			} else {
 				filteredData = data.src(text);
@@ -102,6 +111,15 @@
 		if (text.length == 0) onEmpty();
 	}
 
+	const selectItem = (index: number) => {
+		if (index < 0 || index >= filteredData.length) return;
+
+		value = displayData[index];
+		onSelection({ data: { ...filteredData[index] } });
+		cursor = -1;
+		show = false;
+	}
+
 	const onKeyPress = (event: any) => {
 		if (isDataLoading) {
 			return;
@@ -110,21 +128,20 @@
 		const key = event.key;
 		switch (key) {
 			case "ArrowDown":
+				if (!filteredData.length) return;
+				event.preventDefault();
 				cursor = (cursor + 1) % filteredData.length;
 				break;
 			case "ArrowUp":
+				if (!filteredData.length) return;
+				event.preventDefault();
 				cursor = cursor == 0 ? filteredData.length - 1 : cursor - 1;
 				break;
 			case "Enter":
-				value = displayData[cursor];
-
-				// dispatch new event "selection" with selected data
-				let selectedData = { ...filteredData[cursor] }
-				// dispatch("selection", { data: selectedData })
-				onSelection({ data: selectedData });
-
-				cursor = -1
-				show = false;
+				if (cursor >= 0) {
+					event.preventDefault();
+					selectItem(cursor);
+				}
 				break;
 			case "Escape":
 				show = false;
@@ -149,6 +166,11 @@
 			debouncedOnInput(evt);
 			checkEmpty(evt);
 		}}
+		role="combobox"
+		aria-autocomplete="list"
+		aria-expanded={show}
+		aria-busy={isDataLoading}
+		aria-activedescendant={cursor >= 0 ? `${rest.id ?? 'autocomplete'}-option-${cursor}` : undefined}
 		{...rest}
 	/>
 	{#if isDataLoading}
@@ -157,9 +179,23 @@
 		</div>
 	{/if}
 	{#if show}
-		<div class="absolute z-50 bg-background w-44 border-2 p-1">
+		<div
+			class="absolute left-0 z-50 mt-1 max-h-60 w-full overflow-auto border bg-background p-1 shadow-md"
+			role="listbox"
+		>
 				{#each displayData as _data, idx}
-					<div class="px-1 {idx == cursor ? "bg-primary-foreground" : ""} rounded-md">
+					<div
+						id={`${rest.id ?? 'autocomplete'}-option-${idx}`}
+						class="cursor-pointer px-2 py-1 text-sm {idx == cursor ? "bg-accent text-accent-foreground" : ""}"
+						role="option"
+						tabindex="-1"
+						aria-selected={idx == cursor}
+						onmousedown={(event) => {
+							event.preventDefault();
+							selectItem(idx);
+						}}
+						title={String(_data)}
+					>
 						{_data}
 					</div>
 				{/each}

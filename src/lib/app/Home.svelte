@@ -5,6 +5,9 @@
     import * as Breadcrumb from "$lib/components/ui/breadcrumb/index";
 	  import type { Component } from "svelte";
     import Updater from "$lib/app/Updater.svelte";
+    import * as AlertDialog from "$lib/components/ui/alert-dialog";
+    import { Button } from "$lib/components/ui/button";
+    import CircleHelp from "lucide-svelte/icons/circle-help";
 
     import { listen } from "@tauri-apps/api/event";
 	  import { TOAST_UPDATES, ToastMessageType } from "$lib/utils/stores";
@@ -12,6 +15,21 @@
   
     let breadcrumbElements: string[] = $state([]);
     let FormComponent: any | Component = $state();
+    let shortcutsOpen = $state(false);
+
+    const handleShortcutsKeydown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (
+        event.key === '?' &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey &&
+        !target?.matches('input, textarea, select, [contenteditable="true"]')
+      ) {
+        event.preventDefault();
+        shortcutsOpen = true;
+      }
+    };
 
     listen("backup-started", (_event) => {
       let toastData = {
@@ -25,13 +43,15 @@
       TOAST_UPDATES.set(toastData);
     });
   </script>
+
+  <svelte:window onkeydown={handleShortcutsKeydown} />
   
   <Updater />
   <Sidebar.Provider>
       <AppSidebar bind:component={FormComponent} bind:breadcrumbElements />
       <Sidebar.Inset class="h-screen">
           <header
-            class="flex h-10 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-[[data-collapsible=icon]]/sidebar-wrapper:h-12 fixed"
+            class="absolute inset-x-0 top-0 z-10 flex h-10 w-full items-center justify-between gap-2 bg-background transition-[width,height] ease-linear group-has-[[data-collapsible=icon]]/sidebar-wrapper:h-12"
           >
             <div class="flex items-center gap-2 px-4">
               <Sidebar.Trigger class="-ml-1" />
@@ -53,6 +73,52 @@
                 </Breadcrumb.List>
               </Breadcrumb.Root>
             </div>
+            <AlertDialog.Root bind:open={shortcutsOpen}>
+              <AlertDialog.Trigger>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  class="mr-4 h-9 w-9"
+                  aria-label="View keyboard shortcuts"
+                  title="Keyboard shortcuts (?)"
+                >
+                  <CircleHelp class="size-5" />
+                </Button>
+              </AlertDialog.Trigger>
+              <AlertDialog.Content class="max-w-md">
+                <AlertDialog.Header>
+                  <AlertDialog.Title>Keyboard shortcuts</AlertDialog.Title>
+                  <AlertDialog.Description>
+                    Use these shortcuts to move through common tasks faster.
+                  </AlertDialog.Description>
+                </AlertDialog.Header>
+                <div class="divide-y border-y text-sm">
+                  <div class="flex items-center justify-between gap-6 py-3">
+                    <span>Show this help</span>
+                    <kbd class="border bg-muted px-2 py-1 text-xs font-medium">?</kbd>
+                  </div>
+                  <div class="flex items-center justify-between gap-6 py-3">
+                    <span>Save or update an invoice</span>
+                    <kbd class="border bg-muted px-2 py-1 text-xs font-medium">Ctrl / Cmd + S</kbd>
+                  </div>
+                  <div class="flex items-center justify-between gap-6 py-3">
+                    <span>Move through suggestions</span>
+                    <kbd class="border bg-muted px-2 py-1 text-xs font-medium">↑ / ↓</kbd>
+                  </div>
+                  <div class="flex items-center justify-between gap-6 py-3">
+                    <span>Select a suggestion</span>
+                    <kbd class="border bg-muted px-2 py-1 text-xs font-medium">Enter</kbd>
+                  </div>
+                  <div class="flex items-center justify-between gap-6 py-3">
+                    <span>Close suggestions or dialogs</span>
+                    <kbd class="border bg-muted px-2 py-1 text-xs font-medium">Esc</kbd>
+                  </div>
+                </div>
+                <AlertDialog.Footer>
+                  <AlertDialog.Cancel>Close</AlertDialog.Cancel>
+                </AlertDialog.Footer>
+              </AlertDialog.Content>
+            </AlertDialog.Root>
           </header>
           <div class="w-full h-full pt-10">
             <FormComponent />

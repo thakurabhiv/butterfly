@@ -105,14 +105,22 @@
                             {/each}
                             {#if allowEdit}
                                 <Table.Cell class="p-1 content-end">
-                                    <button onclick={() => onEditClick(row, idx)} tabindex="-1">
+                                    <button
+                                        type="button"
+                                        aria-label={`Edit ${String(row[columns[0]?.key] ?? 'item')}`}
+                                        onclick={() => onEditClick(row, idx)}
+                                    >
                                         <Edit class="w-5 h-5 hover:cursor-pointer"/>
                                     </button>
                                 </Table.Cell>
                             {/if}
                             {#if allowDelete}
                                 <Table.Cell class="p-1 content-end">
-                                    <button onclick={() => onDeleteClick(row)} tabindex="-1">
+                                    <button
+                                        type="button"
+                                        aria-label={`Delete ${String(row[columns[0]?.key] ?? 'item')}`}
+                                        onclick={() => onDeleteClick(row)}
+                                    >
                                         <X class="w-5 h-5 hover:cursor-pointer text-red-500"/>
                                     </button>
                                 </Table.Cell>

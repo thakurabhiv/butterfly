@@ -197,6 +197,8 @@ export const buildInvoiceData = async (
 	productsMap: { [key: string]: ProductDetailsType },
 	taxDetail: TaxDetailsType
 ): Promise<{ [key: string]: any }> => {
+	const totalQuantity = details.reduce((total, detail) => total + Number(detail.quantity), 0);
+	const totalNoOfBags = details.reduce((total, detail) => total + Number(detail.no_of_bags), 0);
 	const invoiceData = {
 		branch_owner: await buildBranchOwnerData(bod),
 		invoice_summary: {
@@ -221,8 +223,8 @@ export const buildInvoiceData = async (
 		),
 		total: {
 			product_name: 'Total',
-			quantity: 0,
-			no_of_bags: 0,
+			quantity: totalQuantity,
+			no_of_bags: totalNoOfBags,
 			amount: parseFloat(summary.amount)
 		},
 		other_charges: [

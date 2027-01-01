@@ -93,7 +93,7 @@
         [Invoice \# #linebreak()
           #text(size: 10pt, weight: "bold", fill: navy)[#inv.invoice_summary.invoice_number]],
         [Invoice Date #linebreak()
-          #text(size: 10pt, weight: "bold", fill: navy)[#inv.invoice_summary.invoice_date]],
+          #text(size: 10pt, weight: "bold", fill: navy)[#inv.invoice_summary.invoice_date.slice(0, 10)]],
         [Place Of Supply #linebreak()
           #text(size: 10pt, weight: "bold", fill: navy)[#inv.invoice_summary.place_of_supply]],
         [Financial Year #linebreak()

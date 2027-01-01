@@ -434,6 +434,13 @@
         }
     }
 
+    const handleKeydown = (event: KeyboardEvent) => {
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+            event.preventDefault();
+            save();
+        }
+    };
+
     const buildInvoiceDetail = (): z.infer<typeof InvoiceDetailsSchema>[] => {
         const invoiceDetailArr = productData.map((data: z.infer<typeof InvoiceProductSchema>) => {
             const invoiceDetails = {} as z.infer<typeof InvoiceDetailsSchema>;
@@ -527,15 +534,18 @@
     onMount(initSetup)
 </script>
 
-<div class="grid grid-flow-row h-full">
+<svelte:window onkeydown={handleKeydown} />
+
+<div class="grid h-full grid-flow-row">
     <ScrollArea>
-        <div class="mx-4">
-            <div class="grid grid-flow-col gap-2 w-max mt-3">
+        <div class="mx-4 max-w-full pb-2">
+            <div class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3">
                 <KField
                     label="Financial Year"
                     mandatory={true}
                     validationMsg={invoiceSummaryValidationMessages.financial_year}
-                    class="w-44"
+                    forId="invoice-financial-year"
+                    class="w-full"
                 >
                     <Select.Root
                         type="single"
@@ -543,7 +553,13 @@
                         bind:value={financialYear}
                         disabled={restrictInvoiceEntry}
                     >
-                        <Select.Trigger class="h-8 px-2" data-validate>
+                        <Select.Trigger
+                            id="invoice-financial-year"
+                            class="h-8 px-2"
+                            aria-describedby="invoice-financial-year-error"
+                            aria-invalid={Boolean(invoiceSummaryValidationMessages.financial_year)}
+                            data-validate
+                        >
                             {financialYearTriggerContent}
                         </Select.Trigger>
                         <Select.Content>
@@ -557,7 +573,8 @@
                     label="Invoice Number"
                     mandatory={true}
                     validationMsg={invoiceSummaryValidationMessages.invoice_number}
-                    class="w-44 ml-2"
+                    forId="invoice-number"
+                    class="w-full"
                 >
                     <KAutoComplete
                         bind:value={invoiceSummaryFormData.invoice_number}
@@ -566,7 +583,10 @@
                         debounce={700}
                         onSelection={onInvoiceNumberSelection}
                         onEmpty={resetAll}
+                        id="invoice-number"
                         class="h-8 px-2"
+                        aria-describedby="invoice-number-error"
+                        aria-invalid={Boolean(invoiceSummaryValidationMessages.invoice_number)}
                         data-validate
                     />
                 </KField>
@@ -574,23 +594,28 @@
                     label="Invoice Date"
                     mandatory={true}
                     validationMsg={invoiceSummaryValidationMessages.invoice_date}
-                    class="w-44 ml-2"
+                    forId="invoice-date"
+                    class="w-full"
                 >
                     <Input
                         bind:value={invoiceSummaryFormData.invoice_date}
                         type="date"
+                        id="invoice-date"
                         class="h-8 px-2 flow-root"
+                        aria-describedby="invoice-date-error"
+                        aria-invalid={Boolean(invoiceSummaryValidationMessages.invoice_date)}
                         data-validate
                     />
                 </KField>
             </div>
             <Separator />
-            <div class="grid grid-flow-col gap-2 w-max mt-3">
+            <div class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-5">
                 <KField
                     label="Vendor Name"
                     mandatory={true}
                     validationMsg={invoiceSummaryValidationMessages.vendor_id}
-                    class="w-44"
+                    forId="vendor-name"
+                    class="w-full"
                 >
                     <KAutoComplete
                         bind:value={vendorFormData.vendor_name}
@@ -599,14 +624,17 @@
                         debounce={700}
                         onSelection={onVendorSelection}
                         onEmpty={onVendorEmpty}
+                        id="vendor-name"
                         disabled={restrictInvoiceEntry}
                         class="h-8 px-2"
+                        aria-describedby="vendor-name-error"
+                        aria-invalid={Boolean(invoiceSummaryValidationMessages.vendor_id)}
                         data-validate
                     />
                 </KField>
                 <KField
                     label="Address 1"
-                    class="w-44 ml-2"
+                    class="w-full"
                 >
                     <Input
                         bind:value={vendorFormData.address1}
@@ -617,7 +645,7 @@
                 </KField>
                 <KField
                     label="Address 2"
-                    class="w-44 ml-2"
+                    class="w-full"
                 >
                     <Input
                         bind:value={vendorFormData.address2}
@@ -628,7 +656,7 @@
                 </KField>
                 <KField
                     label="State"
-                    class="w-44 ml-2"
+                    class="w-full"
                 >
                     <Input
                         bind:value={vendorFormData.address4}
@@ -639,7 +667,7 @@
                 </KField>
                 <KField
                     label="Vendor TIN"
-                    class="w-44 ml-2"
+                    class="w-full"
                 >
                     <Input
                         bind:value={vendorFormData.vgstin}
@@ -650,13 +678,14 @@
                 </KField>
             </div>
             <Separator />
-            <div class="grid grid-flow-col grid-cols-2 h-[247px]">
+            <div class="grid min-h-[247px] grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(20rem,1fr)]">
                 <div>
-                    <div class="grid grid-flow-col gap-2 w-max mt-3">
+                    <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
                         <KField
                             label="Product Name"
                             mandatory={true}
-                            class="content-baseline w-44"
+                            forId="product-name"
+                            class="content-baseline w-full"
                             validationMsg={invoiceProductValidationMessages.short_name}
                         >
                             <KAutoComplete
@@ -667,13 +696,16 @@
                                 debounce={700}
                                 onSelection={onProductSelection}
                                 onEmpty={onProductEmpty}
+                                id="product-name"
                                 class="h-8 px-2"
+                                aria-describedby="product-name-error"
+                                aria-invalid={Boolean(invoiceProductValidationMessages.short_name)}
                                 data-validate
                             />
                         </KField>
                         <KField
                             label="HSN"
-                            class="content-baseline w-44 ml-2"
+                            class="content-baseline w-full"
                         >
                             <Input
                                 bind:value={productFormData.hsn_sac}
@@ -684,7 +716,7 @@
                         </KField>
                         <KField
                             label="Rate / KG"
-                            class="content-baseline w-44 ml-2"
+                            class="content-baseline w-full"
                         >
                             <Input
                                 bind:value={productFormData.price}
@@ -695,25 +727,29 @@
                             />
                         </KField>
                     </div>
-                    <div class="grid grid-flow-col gap-2 w-max mt-3">
+                    <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
                         <KField
                             label="Quantity (KG)"
                             mandatory={true}
-                            class="content-baseline w-44"
+                            forId="product-quantity"
+                            class="content-baseline w-full"
                             validationMsg={invoiceProductValidationMessages.quantity}
                         >
                             <Input
                                 type="number"
                                 bind:this={productQuantityInput}
                                 bind:value={invoiceProductData.quantity}
+                                id="product-quantity"
                                 class="h-8 px-2 text-right"
+                                aria-describedby="product-quantity-error"
+                                aria-invalid={Boolean(invoiceProductValidationMessages.quantity)}
                                 oninput={calculateProductAmount}
                                 data-validate
                             />
                         </KField>
                         <KField
                             label="Amount (₹)"
-                            class="content-baseline w-44 ml-2"
+                            class="content-baseline w-full"
                         >
                             <Input
                                 type="number"
@@ -725,7 +761,7 @@
                         </KField>
                         <KField
                             label="No. Of Bags"
-                            class="content-baseline w-44 ml-2"
+                            class="content-baseline w-full"
                             validationMsg={invoiceProductValidationMessages.no_of_bags}
                         >
                             <Input
@@ -761,10 +797,10 @@
                 </ScrollArea>
             </div>
             <Separator />
-            <div class="grid grid-flow-col gap-2 w-max mt-3">
+            <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <KField
                     label="Packaging Charges"
-                    class="w-44"
+                    class="w-full"
                     validationMsg={invoiceSummaryValidationMessages.pkg_charges}
                 >
                     <Input
@@ -777,7 +813,7 @@
                 </KField>
                 <KField
                     label="Taxable Amount"
-                    class="w-44 ml-2"
+                    class="w-full"
                     validationMsg={invoiceSummaryValidationMessages.taxable_amount}
                 >
                     <Input
@@ -790,10 +826,10 @@
                     />
                 </KField>
             </div>
-            <div class="grid grid-flow-col gap-2 w-max mt-3">
+            <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <KField
                     label={taxDetails.tax_name1 || '&nbsp;'}
-                    class="w-44"
+                    class="w-full"
                 >
                     <Input
                         value={invoiceSummaryFormData.tax1}
@@ -804,7 +840,7 @@
                 </KField>
                 <KField
                     label={taxDetails.tax_name2 || '&nbsp;'}
-                    class="w-44 ml-2"
+                    class="w-full"
                 >
                     <Input
                         value={invoiceSummaryFormData.tax2}
@@ -815,7 +851,7 @@
                 </KField>
                 <KField
                     label={taxDetails.tax_name3 || '&nbsp;'}
-                    class="w-44 ml-2"
+                    class="w-full"
                 >
                     <Input
                         value={invoiceSummaryFormData.tax3}
@@ -825,7 +861,7 @@
                     />
                 </KField>
             </div>
-            <div class="grid grid-flow-col gap-2 w-max mt-3">
+            <div class="mt-3 grid max-w-md grid-cols-1 gap-3">
                 <KField
                     label="Total Amount (Incl Charges + Tax)"
                     class="w-[368px]"
