@@ -364,6 +364,7 @@
 			title="Sales Register"
 			{financialYear}
 			filters={activeFilterLabel}
+			disabled={loading || !reportRows.length}
 			columns={[
 				'Invoice Number',
 				'Invoice Date',

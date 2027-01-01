@@ -112,6 +112,7 @@
 	<ReportActions
 		title="Vendor-wise Sales"
 		financialYear={year}
+		disabled={!reportRows.length}
 		columns={[
 			'Vendor',
 			'State',

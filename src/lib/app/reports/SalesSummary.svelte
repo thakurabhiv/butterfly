@@ -112,6 +112,7 @@
 	<ReportActions
 		title="Sales Summary"
 		financialYear={year}
+		disabled={!reportRows.length}
 		columns={['Month', 'Invoices', 'Taxable Amount', 'Tax Collected', 'Total Sales']}
 		rows={reportRows}
 		summary={[
