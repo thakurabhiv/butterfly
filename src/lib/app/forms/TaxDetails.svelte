@@ -192,9 +192,9 @@
 	onMount(setupFY);
 </script>
 
-<div class="grid grid-flow-row grid-rows-defaultFormFr h-full bg-background">
+<div class="grid grid-flow-row grid-rows-defaultFormFr h-full">
 	<div class="grid">
-		<div class="mx-auto mt-3 w-full max-w-5xl px-4">
+		<div class="mx-4 mt-3">
 			<div class="grid w-44">
 				<KField
 					label="Financial Year"
@@ -299,7 +299,7 @@
 				</KField>
 			</div>
 		</div>
-		<div id="actionButtons" class="flex h-full items-end gap-3 border-t bg-card/40 px-4 pb-3 pt-4">
+		<div id="actionButtons" class="px-4 pt-4 pb-3 h-full flex gap-3 items-end">
 			<Button variant="secondary" onclick={save}>{mode == Mode.ADD ? "Save" : "Update"}</Button>
 			<Button variant="destructive" onclick={reset}>Reset</Button>
 		</div>

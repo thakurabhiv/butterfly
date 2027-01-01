@@ -124,10 +124,10 @@
     onMount(loadGridData);
 </script>
 
-<div class="grid grid-flow-row grid-rows-defaultFormFr h-full bg-background">
+<div class="grid grid-flow-row grid-rows-defaultFormFr h-full">
     <ScrollArea>
         <div class="grid">
-            <div class="mx-auto w-full max-w-6xl px-4 py-4">
+            <div class="mx-4">
                 <div class="grid grid-flow-col gap-2 w-max mt-3">
                     <KField
                         label="Vendor Name"
@@ -313,7 +313,7 @@
                     </KField>
                 </div>
             </div>
-            <div id="actionButtons" class="flex h-full items-end gap-3 border-t bg-card/40 px-4 pb-3 pt-4">
+            <div id="actionButtons" class="px-4 pt-4 pb-3 h-full flex gap-3 items-end">
                 <Button variant="secondary" onclick={save}>{mode == Mode.ADD ? "Save" : "Update"}</Button>
                 <Button variant="destructive" onclick={reset}>Reset</Button>
             </div>
