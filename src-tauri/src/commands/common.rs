@@ -111,14 +111,11 @@ pub fn open_dialog_for_file_save(
 }
 
 #[tauri::command]
-pub fn write_file_content(file_path: FilePath, file_content: Vec<u8>) -> Result<(), String> {
+pub fn write_file_content(file_path: String, file_content: Vec<u8>) -> Result<(), String> {
     log::debug!("Saving file at path: {}", file_path);
 
-    if let FilePath::Path(path) = file_path {
-        let mut file = std::fs::File::create(path).map_err(|e| e.to_string())?;
+    let mut file = std::fs::File::create(file_path).map_err(|e| e.to_string())?;
 
-        file.write_all(&file_content).map_err(|e| e.to_string())?;
-    }
-
+    file.write_all(&file_content).map_err(|e| e.to_string())?;
     Ok(())
 }

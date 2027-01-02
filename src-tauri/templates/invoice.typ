@@ -32,6 +32,22 @@
 )
 
 #let border-inset = 1cm
+#let watermark-content = if (
+  inv.branch_owner.watermark_icon != none
+    and inv.branch_owner.watermark_icon != ""
+    and inv.branch_owner.watermark_icon != placeholder
+) {
+  image(
+    base64.decode(inv.branch_owner.watermark_icon),
+    width: 585pt,
+    height: 585pt,
+    fit: "contain",
+  )
+} else {
+  text(size: 56pt, weight: "bold", fill: rgb("#e3e4f0"))[
+    #inv.branch_owner.legal_business_name
+  ]
+}
 
 #set page(
   paper: "a4",
@@ -40,7 +56,8 @@
     #set text(size: 9pt, fill: rgb("#222222"))
     Page #counter(page).display()/#counter(page).final().first()
   ],
-  background: rect(
+  background: watermark(watermark-content),
+  foreground: rect(
     width: 100% - 2 * border-inset,
     height: 100% - 2 * border-inset,
     stroke: 0.4pt + black,
@@ -114,6 +131,21 @@
 
   #v(5pt)
   #set text(size: 8.5pt)
+  #let empty-item-row = (
+    [#v(20pt)],
+    [#v(20pt)],
+    [#v(20pt)],
+    [#v(20pt)],
+    [#v(20pt)],
+    [#v(20pt)],
+    [#v(20pt)],
+    [#v(20pt)],
+  )
+  #let empty-item-rows = if inv.transactions.len() < 4 {
+    range(4 - inv.transactions.len()).map(_ => empty-item-row).flatten()
+  } else {
+    ()
+  }
   #table(
     columns: (40pt, 1.9fr, 45pt, 48pt, 45pt, 44pt, 90pt, 88pt),
     stroke: (x, y) => (
@@ -152,6 +184,7 @@
       [#align(right)[#money(item.price_per_unit)]],
       [#align(right)[#money(item.amount)]],
     )).flatten(),
+    ..empty-item-rows,
 
     table.cell(colspan: 2, align: right, stroke: summary-stroke)[
       #text(style: "italic", weight: "bold")[Total]
@@ -202,28 +235,30 @@
     inset: 5pt,
     stroke: (right: rule, bottom: rule),
     [
-      #grid(
-        columns: (116pt, 1fr),
-        column-gutter: 12pt,
-        align: top,
-        [
-          #if inv.branch_owner.upi_id != none {
-            let qr_str = "upi://pay?pa=" + inv.branch_owner.upi_id + "&am=" + str(inv.all_total.amount) + "&cu=INR"
-            tiaoma.qrcode(qr_str, width: 116pt)
-          } else {
-            rect(width: 116pt, height: 116pt, stroke: rule)[
-              #align(center + horizon)[#text(size: 7.5pt)[UPI QR]]
-            ]
-          }
-        ],
-        [
-          Name: #inv.branch_owner.account_holder_name #linebreak()
-          Bank Name: #inv.branch_owner.bank_name #linebreak()
-          Branch Name: #inv.branch_owner.branch_name #linebreak()
-          Account \#: #inv.branch_owner.account_number #linebreak()
-          IFSC Code: #inv.branch_owner.ifsc_code
-        ],
-      )
+      #if inv.branch_owner.upi_id != none and inv.branch_owner.upi_id != "" [
+        #grid(
+          columns: (116pt, 1fr),
+          column-gutter: 12pt,
+          align: top,
+          [
+            #let qr_str = "upi://pay?pa=" + inv.branch_owner.upi_id + "&am=" + str(inv.all_total.amount) + "&cu=INR"
+            #tiaoma.qrcode(qr_str, width: 116pt)
+          ],
+          [
+            Name: #inv.branch_owner.account_holder_name #linebreak()
+            Bank Name: #inv.branch_owner.bank_name #linebreak()
+            Branch Name: #inv.branch_owner.branch_name #linebreak()
+            Account \#: #inv.branch_owner.account_number #linebreak()
+            IFSC Code: #inv.branch_owner.ifsc_code
+          ],
+        )
+      ] else [
+        Name: #inv.branch_owner.account_holder_name #linebreak()
+        Bank Name: #inv.branch_owner.bank_name #linebreak()
+        Branch Name: #inv.branch_owner.branch_name #linebreak()
+        Account \#: #inv.branch_owner.account_number #linebreak()
+        IFSC Code: #inv.branch_owner.ifsc_code
+      ]
     ],
     [
       #align(center)[
@@ -239,14 +274,9 @@
   )
 
   #grid(
-    columns: (1fr, 1.35fr),
+    columns: (1fr,),
     inset: (x: 6pt, y: 6pt),
-    stroke: (right: rule),
-    [
-      #text(weight: "bold")[Notes:] #linebreak()
-      #inv.notes.first()
-      #v(48pt)
-    ],
+    stroke: (bottom: rule),
     [
       #text(weight: "bold")[Terms & Conditions] #linebreak()
       #for (i, term) in inv.terms_and_conditions.enumerate(start: 1) [

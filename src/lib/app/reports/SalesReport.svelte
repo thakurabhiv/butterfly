@@ -10,7 +10,12 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { ScrollArea } from '$lib/components/ui/scroll-area';
-	import { formatAmount, formatDate } from '$lib/utils/common';
+	import {
+		arrayToBlob,
+		blobToGrayscaleBase64,
+		formatAmount,
+		formatDate
+	} from '$lib/utils/common';
 	import { TOAST_UPDATES, ToastMessageType } from '$lib/utils/stores';
 	import { APP_NAVIGATION_STATE } from '$lib/app/state.svelte';
 
@@ -65,6 +70,7 @@
 	let sortDirection = $state<SortDirection>('asc');
 	let currentPage = $state(1);
 	let branchOwnerName = $state('Butterfly');
+	let branchOwnerIcon = $state<string | null>(null);
 
 	let selectedInvoice: SalesRegisterRow | null = $state(null);
 	let invoiceDetails: InvoiceDetail[] = $state([]);
@@ -165,6 +171,7 @@
 	);
 	const salesRegisterPdfData = $derived({
 		company_name: branchOwnerName,
+		icon: branchOwnerIcon,
 		financial_year: financialYear,
 		filters: activeFilterLabel,
 		generated_at: new Date().toLocaleString('en-GB'),
@@ -267,10 +274,13 @@
 				financialYears[0]?.value ||
 				'';
 			APP_NAVIGATION_STATE.context = null;
-			const owners = await invoke<{ legal_business_name?: string }[]>(
+			const owners = await invoke<{ legal_business_name?: string; icon?: number[] | null }[]>(
 				'find_all_branch_owner_details'
 			);
 			branchOwnerName = owners[0]?.legal_business_name?.trim() || branchOwnerName;
+			branchOwnerIcon = owners[0]?.icon?.length
+				? await blobToGrayscaleBase64(arrayToBlob(owners[0].icon, 'image/*'), true)
+				: null;
 			await loadReport();
 		} catch (error) {
 			TOAST_UPDATES.set({
