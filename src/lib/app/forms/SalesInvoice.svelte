@@ -6,7 +6,6 @@
     import { Input } from '$lib/components/ui/input';
     import { ScrollArea } from '$lib/components/ui/scroll-area';
     import * as Select from '$lib/components/ui/select';
-    import { Separator } from '$lib/components/ui/separator';
 
     import type { z } from 'zod';
 
@@ -45,6 +44,8 @@
     	getInitialObject
     } from '$lib/utils/schemas';
     import { TOAST_UPDATES, type ToastMessage, ToastMessageType } from '$lib/utils/stores';
+    import { APP_NAVIGATION_STATE } from '$lib/app/state.svelte';
+    import { calculateGstSplit, calculateInvoiceTotals } from '$lib/gst';
 
     let financialYears: { label: string, value: string }[] = $state([]);
     let financialYearPlaceHolder = "Financial Year";
@@ -52,8 +53,10 @@
 	const financialYearTriggerContent = $derived(
 		financialYears.find((f) => f.value == financialYear)?.label ?? financialYearPlaceHolder
 	);
-    let productNameInput: KAutoComplete;
-    let productQuantityInput: Input;
+    let productNameInput: KAutoComplete | undefined;
+    let vendorNameInput: KAutoComplete | undefined;
+    let productQuantityInput: Input | undefined;
+    let productBagsInput: Input | undefined;
 
     let restrictInvoiceEntry = $state(false);
     let showInvoice = $state(false);
@@ -196,8 +199,21 @@
         invoiceProductData.product_id = productFormData.product_id;
         invoiceProductData.short_name = productFormData.short_name;
         invoiceProductData.hsn_sac = productFormData.hsn_sac;
-        invoiceProductData.price = productFormData.price;
+        invoiceProductData.price = String(productFormData.price ?? '');
+        productFormData.price = String(productFormData.price ?? '');
+        calculateProductAmount();
+        void tick().then(() => productQuantityInput?.focus());
     }
+
+    const handleLineKeydown = (event: KeyboardEvent, lastCell = false) => {
+        if (event.key !== 'Enter' && event.key !== 'Tab') return;
+        event.preventDefault();
+        if (lastCell && event.key === 'Enter') {
+            void onProductAdd().then(() => productNameInput?.focus());
+        } else if ((event.currentTarget as HTMLInputElement).id === 'product-quantity') {
+            productBagsInput?.focus();
+        }
+    };
 
     const loadTaxDetails = () => {
         if (invoiceSummaryFormData.financial_year && vendorFormData.vendor_id) {
@@ -258,7 +274,7 @@
 
         invoiceProductData = {} as InvoiceProductType;
         productFormData = {} as ProductDetailsType;
-        tick().then(productNameInput.focus);
+        tick().then(() => productNameInput?.focus());
 
         calculateAllAmounts();
     }
@@ -274,9 +290,9 @@
 
         invoiceProductDataMode = Mode.UPDATE;
         await tick()
-        productQuantityInput.focus();
+        productQuantityInput?.focus();
         await tick();
-        (productQuantityInput.element() as HTMLInputElement).select();
+        (productQuantityInput?.element() as HTMLInputElement | undefined)?.select();
     }
 
     const onProductDelete = async (event: any) => {
@@ -292,7 +308,7 @@
             invoiceProductDataMode = Mode.ADD;
 
             productFormData = {} as ProductDetailsType;
-            tick().then(productNameInput.focus);
+            tick().then(() => productNameInput?.focus());
         }
     }
 
@@ -350,6 +366,11 @@
         setupFY();
         setupInvoiceDate();
         loadBranchOwnerDetails();
+        const invoice = APP_NAVIGATION_STATE.context?.invoice as InvoiceSummaryType | undefined;
+        if (invoice && APP_NAVIGATION_STATE.activeKey === 'sales-invoice') {
+            APP_NAVIGATION_STATE.context = null;
+            onInvoiceNumberSelection({ data: invoice });
+        }
     }
 
     const calculateTaxableAmount = () => {
@@ -378,16 +399,29 @@
 
     const calculateAllAmounts = async (needTaxCalc: boolean = true) => {
         await tick();
-        calculateTaxableAmount();
-        await tick();
-        needTaxCalc && calculateTax();
-        await tick();
-        calculateTotal();
+        const interstate = branchOwnerDetails.state_id !== vendorFormData.state_id;
+        const taxRate = Number.parseFloat(
+            interstate ? taxDetails.tax_rate1 || '0' : taxDetails.tax_rate2 || taxDetails.tax_rate3 || '0'
+        );
+        const totals = calculateInvoiceTotals(
+            productData.map((item) => ({
+                amount: Number(item.amount || 0),
+                taxRate
+            })),
+            Number(invoiceSummaryFormData.pkg_charges || 0),
+            interstate
+        );
+        invoiceSummaryFormData.taxable_amount = totals.taxable.toFixed(2);
+        invoiceSummaryFormData.tax1 = totals.igst.toFixed(2);
+        invoiceSummaryFormData.tax2 = totals.cgst.toFixed(2);
+        invoiceSummaryFormData.tax3 = totals.sgst.toFixed(2);
+        invoiceSummaryFormData.total_amount = totals.grandTotal.toFixed(2);
+        invoiceSummaryFormData.amount = totalAmount.toFixed(2);
     }
 
     const onPackagingChargesInput = debounceWrapper(calculateAllAmounts, 300);
 
-    const save = () => {
+    const save = async (openPrint = false) => {
         const summaryData = removeEmptyFields(invoiceSummaryFormData);
         const invoiceSummaryZResult = InvoiceSummarySchema.safeParse(summaryData);
         
@@ -408,11 +442,8 @@
                 invoiceDetails: invoiceDetailsList,
             };
 
-            invoke(
-                commandName,
-                commandArgs
-            )
-            .then(() => {
+            try {
+                await invoke(commandName, commandArgs);
                 const toastMessage: ToastMessage = {
                     title: "Success",
                     description: `Invoice ${invoiceMode == Mode.ADD ? 'saved' : 'updated'} successfully`,
@@ -420,9 +451,11 @@
                 }
                 TOAST_UPDATES.set(toastMessage);
 
-                openInvoice().then(resetAll);
-            })
-            .catch((err) => {
+                if (openPrint) {
+                    await openInvoice();
+                }
+                resetAll();
+            } catch (err) {
                 const toastMessage: ToastMessage = {
                     title: "Error",
                     description: `Error: ${err}`,
@@ -430,14 +463,25 @@
                 }
                 TOAST_UPDATES.set(toastMessage);
                 log("Error while saving/updating invoice: " + err, "error");
-            })
+            }
         }
     }
 
     const handleKeydown = (event: KeyboardEvent) => {
         if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
             event.preventDefault();
-            save();
+            void save();
+        } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'p') {
+            event.preventDefault();
+            void save(true);
+        } else if (event.altKey && (event.key === 'Delete' || event.key === 'Backspace')) {
+            event.preventDefault();
+            if (productData.length > 1 || invoiceProductDataMode === Mode.UPDATE) {
+                onProductDelete({ data: invoiceProductData, index: prodUpdateIdx });
+            }
+        } else if (event.key === 'Escape' && (productData.length || vendorFormData.vendor_id)) {
+            event.preventDefault();
+            if (confirm('Discard the current invoice changes?')) resetAll();
         }
     };
 
@@ -452,9 +496,14 @@
             invoiceDetails.price_per_unit = Number.parseFloat(data.price as unknown as string);
             invoiceDetails.no_of_bags = data.no_of_bags as number;
             invoiceDetails.amount = Number.parseFloat(data.amount as unknown as string);
-            invoiceDetails.tax1 = (invoiceDetails.amount / 100 * Number.parseFloat(taxDetails.tax_rate1 || "0"));
-            invoiceDetails.tax2 = (invoiceDetails.amount / 100 * Number.parseFloat(taxDetails.tax_rate2 || "0"));
-            invoiceDetails.tax3 = (invoiceDetails.amount / 100 * Number.parseFloat(taxDetails.tax_rate3 || "0"));
+                const split = calculateGstSplit(
+                    invoiceDetails.amount,
+                    Number.parseFloat(taxDetails.tax_rate1 || "0"),
+                    branchOwnerDetails.state_id !== vendorFormData.state_id
+                );
+                invoiceDetails.tax1 = split.igst;
+                invoiceDetails.tax2 = split.cgst;
+                invoiceDetails.tax3 = split.sgst;
             invoiceDetails.total_amount = invoiceDetails.amount + invoiceDetails.tax1 + invoiceDetails.tax2 + invoiceDetails.tax3;
 
             return invoiceDetails;
@@ -473,10 +522,24 @@
     ];
     let productData: z.infer<typeof InvoiceProductSchema>[] = $state([]);
     let totalAmount = $state(0);
-    let displayTotal = $state(false);
+    const gstBreakup = $derived.by(() => {
+        const interstate = branchOwnerDetails.state_id !== vendorFormData.state_id;
+        const taxRate = Number.parseFloat(
+            interstate ? taxDetails.tax_rate1 || '0' : taxDetails.tax_rate2 || taxDetails.tax_rate3 || '0'
+        );
+        return productData.map((item) => {
+            const split = calculateGstSplit(Number(item.amount || 0), taxRate, interstate);
+            return {
+                hsn: item.hsn_sac || '--',
+                taxable: Number(item.amount || 0),
+                ...split,
+                totalTax: split.igst + split.cgst + split.sgst
+            };
+        });
+    });
 
     const onProductDataChanged = () => {
-        if ((displayTotal = productData.length > 0)) {
+        if (productData.length > 0) {
             let total = 0;
             productData.forEach((data) => {
                 total += +data.amount;
@@ -531,15 +594,37 @@
         )
     }
     
-    onMount(initSetup)
+    onMount(async () => {
+    await initSetup();
+    await tick();
+    vendorNameInput?.focus();
+    })
 </script>
 
 <svelte:window onkeydown={handleKeydown} />
 
-<div class="grid h-full grid-flow-row">
-    <ScrollArea>
-        <div class="mx-4 max-w-full pb-2">
-            <div class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3">
+<div class="h-full min-h-0 overflow-hidden bg-muted/20">
+    <ScrollArea class="h-full min-h-0">
+        <div class="mx-auto w-full max-w-[1600px] space-y-3 px-4 pb-6 pt-3">
+            <div class="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                    <p class="text-lg font-semibold tracking-tight">Sales invoice</p>
+                    <p class="text-sm text-muted-foreground">Create and manage GST invoices</p>
+                </div>
+                <div class="rounded-md border bg-background px-3 py-2 text-xs text-muted-foreground">
+                    <span class="font-medium text-foreground">{invoiceMode == Mode.ADD ? 'New invoice' : 'Editing invoice'}</span>
+                    {#if financialYear}<span class="mx-1.5">·</span>FY {financialYear}{/if}
+                </div>
+            </div>
+
+            <section class="rounded-lg border bg-background p-3 shadow-sm">
+                <div class="mb-2 flex items-center justify-between">
+                    <div>
+                        <h2 class="text-sm font-semibold">Invoice details</h2>
+                        <p class="text-xs text-muted-foreground">Set the invoice period, number and date.</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 gap-3 md:grid-cols-3 [&>*]:min-w-0">
                 <KField
                     label="Financial Year"
                     mandatory={true}
@@ -607,9 +692,15 @@
                         data-validate
                     />
                 </KField>
-            </div>
-            <Separator />
-            <div class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-5">
+                </div>
+            </section>
+
+            <section class="rounded-lg border bg-background p-3 shadow-sm">
+                <div class="mb-2">
+                    <h2 class="text-sm font-semibold">Customer details</h2>
+                    <p class="text-xs text-muted-foreground">Select a customer to populate their billing information.</p>
+                </div>
+                <div class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-5 [&>*]:min-w-0">
                 <KField
                     label="Vendor Name"
                     mandatory={true}
@@ -618,12 +709,15 @@
                     class="w-full"
                 >
                     <KAutoComplete
+                        bind:this={vendorNameInput}
                         bind:value={vendorFormData.vendor_name}
                         data={vendorNameAutoCompleteData}
                         threshold={2}
                         debounce={700}
                         onSelection={onVendorSelection}
                         onEmpty={onVendorEmpty}
+                        onCreate={() => APP_NAVIGATION_STATE.goTo?.('customer-master')}
+                        createLabel="Create customer"
                         id="vendor-name"
                         disabled={restrictInvoiceEntry}
                         class="h-8 px-2"
@@ -676,11 +770,22 @@
                         tabindex={-1}
                     />
                 </KField>
-            </div>
-            <Separator />
-            <div class="grid min-h-[247px] grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(20rem,1fr)]">
-                <div>
-                    <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                </div>
+            </section>
+
+            <section class="rounded-lg border bg-background p-3 shadow-sm">
+                <div class="mb-2 flex flex-wrap items-end justify-between gap-2">
+                    <div>
+                        <h2 class="text-sm font-semibold">Line items</h2>
+                        <p class="text-xs text-muted-foreground">Add products, quantities and pricing to this invoice.</p>
+                    </div>
+                    <div class="rounded-md bg-muted px-3 py-1.5 text-sm tabular-nums">
+                        Items total <span class="ml-1 font-semibold">{formatAmount(totalAmount)}</span>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(26rem,1.15fr)]">
+                <div class="rounded-md border bg-muted/20 p-3">
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 [&>*]:min-w-0">
                         <KField
                             label="Product Name"
                             mandatory={true}
@@ -727,7 +832,7 @@
                             />
                         </KField>
                     </div>
-                    <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3 [&>*]:min-w-0">
                         <KField
                             label="Quantity (KG)"
                             mandatory={true}
@@ -744,6 +849,7 @@
                                 aria-describedby="product-quantity-error"
                                 aria-invalid={Boolean(invoiceProductValidationMessages.quantity)}
                                 oninput={calculateProductAmount}
+                                onkeydown={(event) => handleLineKeydown(event)}
                                 data-validate
                             />
                         </KField>
@@ -766,26 +872,24 @@
                         >
                             <Input
                                 type="number"
+                                bind:this={productBagsInput}
                                 bind:value={invoiceProductData.no_of_bags}
                                 class="h-8 px-2 text-right"
+                                onkeydown={(event) => handleLineKeydown(event, true)}
                             />
                         </KField>
                     </div>
-                    <div class="grid grid-flow-col grid-cols-2">
-                        <div id="actionButtons" class="flex gap-3 mt-3">
+                    <div class="mt-3 flex flex-wrap items-center gap-2">
+                        <div id="actionButtons" class="flex gap-2">
                             <Button onclick={onProductAdd}>
                                 { invoiceProductDataMode == Mode.ADD ? "Add" : "Update" }
                             </Button>
                             <Button variant="destructive" class="bg-red-600">Reset</Button>
                         </div>
-                        <div
-                            class="{displayTotal ? "visible" : "hidden"} grid content-end justify-end text-xl mr-4"
-                        >
-                            <div>Total : <span class="font-bold">{formatAmount(totalAmount)}</span></div>
-                        </div>
                     </div>
                 </div>
-                <ScrollArea orientation="vertical" class="my-1">
+                <div class="min-w-0 rounded-md border">
+                <ScrollArea orientation="vertical" class="max-h-72">
                     <Grid
                         columns={productColumns}
                         data={productData}
@@ -795,9 +899,16 @@
                         onDelete={onProductDelete}
                     />
                 </ScrollArea>
+                </div>
             </div>
-            <Separator />
-            <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            </section>
+
+            <section class="rounded-lg border bg-background p-3 shadow-sm">
+                <div class="mb-2">
+                    <h2 class="text-sm font-semibold">Charges and taxes</h2>
+                    <p class="text-xs text-muted-foreground">Review taxable value and applicable GST before saving.</p>
+                </div>
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <KField
                     label="Packaging Charges"
                     class="w-full"
@@ -826,7 +937,7 @@
                     />
                 </KField>
             </div>
-            <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
                 <KField
                     label={taxDetails.tax_name1 || '&nbsp;'}
                     class="w-full"
@@ -861,26 +972,70 @@
                     />
                 </KField>
             </div>
-            <div class="mt-3 grid max-w-md grid-cols-1 gap-3">
-                <KField
-                    label="Total Amount (Incl Charges + Tax)"
-                    class="w-[368px]"
-                >
-                    <Input
-                        value={invoiceSummaryFormData.total_amount}
-                        type="number"
-                        class="h-8 px-2 text-right font-bold text-xl"
-                        readonly
-                        tabindex={-1}
-                    />
-                </KField>
-            </div>
-            <div id="actionButtons" class="pb-3 flex gap-3 items-center mt-3">
-                <Button onclick={save}>{invoiceMode == Mode.ADD ? "Save" : "Update"}</Button>
-                <Button variant="destructive" class="bg-red-600" onclick={resetAll}>Reset</Button>
-                {#if showInvoice}
-                    <Button onclick={openInvoice}>Show Invoice</Button>
-                {/if}
+            {#if gstBreakup.length}
+                <details class="mt-3 rounded-md border">
+                    <summary class="cursor-pointer px-3 py-2 text-sm font-medium">
+                        GST rate-wise breakup
+                        <span class="ml-1 text-xs font-normal text-muted-foreground">
+                            ({gstBreakup.length} {gstBreakup.length === 1 ? 'item' : 'items'})
+                        </span>
+                    </summary>
+                <div class="overflow-x-auto border-t">
+                    <table class="w-full text-xs tabular-nums">
+                        <thead class="bg-muted/50 text-left text-muted-foreground">
+                            <tr>
+                                <th class="px-2 py-1.5">HSN/SAC</th>
+                                <th class="px-2 py-1.5 text-right">Taxable</th>
+                                <th class="px-2 py-1.5 text-right">CGST</th>
+                                <th class="px-2 py-1.5 text-right">SGST</th>
+                                <th class="px-2 py-1.5 text-right">IGST</th>
+                                <th class="px-2 py-1.5 text-right">Total tax</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {#each gstBreakup as row}
+                                <tr class="border-t">
+                                    <td class="px-2 py-1.5">{row.hsn}</td>
+                                    <td class="px-2 py-1.5 text-right">{formatAmount(row.taxable)}</td>
+                                    <td class="px-2 py-1.5 text-right">{formatAmount(row.cgst)}</td>
+                                    <td class="px-2 py-1.5 text-right">{formatAmount(row.sgst)}</td>
+                                    <td class="px-2 py-1.5 text-right">{formatAmount(row.igst)}</td>
+                                    <td class="px-2 py-1.5 text-right font-medium">{formatAmount(row.totalTax)}</td>
+                                </tr>
+                            {/each}
+                        </tbody>
+                    </table>
+                </div>
+                </details>
+            {/if}
+            </section>
+
+            <div class="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-4 rounded-lg border bg-background/95 px-4 py-2.5 shadow-lg backdrop-blur">
+                <div class="flex items-center gap-4">
+                    <div>
+                        <div class="text-xs text-muted-foreground">Total Amount (Incl Charges + Tax)</div>
+                        <div class="text-2xl font-bold tabular-nums text-green-600">
+                            {formatAmount(Number(invoiceSummaryFormData.total_amount || 0))}
+                        </div>
+                    </div>
+                    <div class="hidden flex-wrap gap-2.5 text-xs tabular-nums md:flex">
+                    <span>Taxable <strong>{formatAmount(Number(invoiceSummaryFormData.taxable_amount || 0))}</strong></span>
+                    <span>CGST <strong>{formatAmount(Number(invoiceSummaryFormData.tax2 || 0))}</strong></span>
+                    <span>SGST <strong>{formatAmount(Number(invoiceSummaryFormData.tax3 || 0))}</strong></span>
+                    <span>IGST <strong>{formatAmount(Number(invoiceSummaryFormData.tax1 || 0))}</strong></span>
+                    <span>Grand total <strong>{formatAmount(Number(invoiceSummaryFormData.total_amount || 0))}</strong></span>
+                    </div>
+                </div>
+                <div class="text-[0.65rem] text-muted-foreground">
+                    Ctrl/Cmd+S Save · Ctrl/Cmd+P Save & Print · Alt+Delete Remove · Esc Reset
+                </div>
+                <div id="actionButtons" class="flex flex-wrap items-center gap-2">
+                    <Button size="sm" onclick={() => void save()}>{invoiceMode == Mode.ADD ? "Save" : "Update"}</Button>
+                    <Button size="sm" variant="destructive" class="bg-red-600" onclick={resetAll}>Reset</Button>
+                    {#if showInvoice}
+                        <Button size="sm" onclick={openInvoice}>Show Invoice</Button>
+                    {/if}
+                </div>
             </div>
         </div>
     </ScrollArea>

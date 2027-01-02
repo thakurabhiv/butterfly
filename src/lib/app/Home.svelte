@@ -8,7 +8,10 @@
     import * as AlertDialog from "$lib/components/ui/alert-dialog";
     import { Button } from "$lib/components/ui/button";
     import CircleHelp from "lucide-svelte/icons/circle-help";
-
+    import Sun from "lucide-svelte/icons/sun";
+    import Moon from "lucide-svelte/icons/moon";
+    import QuickJump from "$lib/components/QuickJump.svelte";
+    import { APP_UI_STATE } from "$lib/app/state.svelte";
     import { listen } from "@tauri-apps/api/event";
 	  import { TOAST_UPDATES, ToastMessageType } from "$lib/utils/stores";
     import { invoke } from '@tauri-apps/api/core';
@@ -16,9 +19,15 @@
     let breadcrumbElements: string[] = $state([]);
     let FormComponent: any | Component = $state();
     let shortcutsOpen = $state(false);
-
+    const toggleTheme = () => {
+      APP_UI_STATE.mode = APP_UI_STATE.mode === "dark" ? "light" : "dark";
+    };
     const handleShortcutsKeydown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        return;
+      }
       if (
         event.key === '?' &&
         !event.ctrlKey &&
@@ -49,7 +58,7 @@
   <Updater />
   <Sidebar.Provider>
       <AppSidebar bind:component={FormComponent} bind:breadcrumbElements />
-      <Sidebar.Inset class="h-screen">
+      <Sidebar.Inset class="h-screen min-h-0 overflow-hidden">
           <header
             class="absolute inset-x-0 top-0 z-10 flex h-10 w-full items-center justify-between gap-2 bg-background transition-[width,height] ease-linear group-has-[[data-collapsible=icon]]/sidebar-wrapper:h-12"
           >
@@ -73,7 +82,23 @@
                 </Breadcrumb.List>
               </Breadcrumb.Root>
             </div>
-            <AlertDialog.Root bind:open={shortcutsOpen}>
+            <div class="mr-2 flex items-center gap-1">
+              <QuickJump />
+              <Button
+                variant="ghost"
+                size="icon"
+                class="h-9 w-9"
+                aria-label="Toggle theme"
+                title={`Switch to ${APP_UI_STATE.mode === "dark" ? "light" : "dark"} theme`}
+                onclick={toggleTheme}
+              >
+                {#if APP_UI_STATE.mode === "dark"}
+                  <Sun class="size-4" />
+                {:else}
+                  <Moon class="size-4" />
+                {/if}
+              </Button>
+              <AlertDialog.Root bind:open={shortcutsOpen}>
               <AlertDialog.Trigger>
                 <Button
                   variant="ghost"
@@ -118,9 +143,10 @@
                   <AlertDialog.Cancel>Close</AlertDialog.Cancel>
                 </AlertDialog.Footer>
               </AlertDialog.Content>
-            </AlertDialog.Root>
+              </AlertDialog.Root>
+            </div>
           </header>
-          <div class="w-full h-full pt-10">
+          <div class="h-full min-h-0 w-full overflow-hidden pt-10">
             <FormComponent />
           </div>
         </Sidebar.Inset>

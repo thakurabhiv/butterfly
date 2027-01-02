@@ -16,6 +16,8 @@
 	export type KAutoCompleteAttributes = WithElementRef<HTMLInputAttributes> & {
 		onSelection?: Function,
 		onEmpty?: Function,
+		onCreate?: Function,
+		createLabel?: string,
 		data: Data,
 		threshold?: number,
 		debounce?: number,
@@ -27,6 +29,8 @@
 		data,
 		onSelection = () => {},
 		onEmpty = () => {},
+		onCreate = undefined,
+		createLabel = 'Create new',
 		threshold = DEFAULT_THRESHOLD,
 		debounce = DEFAULT_DEBOUNCE,
 		mode = "strict",
@@ -78,7 +82,7 @@
 		if (Array.isArray(data.src)) {
 			filteredData = filter(data.src, data.key, text);
 			isDataLoading = false;
-			show = filteredData.length > 0;
+			show = filteredData.length > 0 || Boolean(onCreate);
 		} else if (data.src instanceof Function) {
 			if (data.src.constructor.name == 'AsyncFunction') {
 				(data.src(text) as Promise<any[]>)
@@ -87,7 +91,7 @@
 					filteredData = value
 					isDataLoading = false;
 					cursor = -1;
-					show = filteredData.length > 0;
+					show = filteredData.length > 0 || Boolean(onCreate);
 				})
 				.catch((err) => {
 					if (currentRequest !== requestId) return;
@@ -112,6 +116,7 @@
 	}
 
 	const selectItem = (index: number) => {
+		console.log('Selecting item at index:', index);
 		if (index < 0 || index >= filteredData.length) return;
 
 		value = displayData[index];
@@ -126,21 +131,30 @@
 		}
 
 		const key = event.key;
+		console.log('Key pressed:', key);
+		const hasCreateOption = Boolean(onCreate && !filteredData.length);
+		const optionCount = filteredData.length + (hasCreateOption ? 1 : 0);
 		switch (key) {
 			case "ArrowDown":
-				if (!filteredData.length) return;
+				if (!optionCount) return;
 				event.preventDefault();
-				cursor = (cursor + 1) % filteredData.length;
+				cursor = (cursor + 1) % optionCount;
 				break;
 			case "ArrowUp":
-				if (!filteredData.length) return;
+				if (!optionCount) return;
 				event.preventDefault();
-				cursor = cursor == 0 ? filteredData.length - 1 : cursor - 1;
+				cursor = cursor <= 0 ? optionCount - 1 : cursor - 1;
 				break;
 			case "Enter":
 				if (cursor >= 0) {
 					event.preventDefault();
-					selectItem(cursor);
+					if (cursor < filteredData.length) {
+						selectItem(cursor);
+					} else if (hasCreateOption) {
+						onCreate?.();
+						show = false;
+						cursor = -1;
+					}
 				}
 				break;
 			case "Escape":
@@ -199,6 +213,24 @@
 						{_data}
 					</div>
 				{/each}
+				{#if !filteredData.length && onCreate}
+					<button
+						type="button"
+						class="w-full px-2 py-1 text-left text-sm text-primary hover:bg-accent {cursor === 0 ? 'bg-accent text-accent-foreground' : ''}"
+						onkeydown={(event) => {
+							if (event.key === 'Enter' || event.key === ' ') {
+								event.preventDefault();
+								onCreate?.();
+							}
+						}}
+						onmousedown={(event) => {
+							event.preventDefault();
+							onCreate();
+						}}
+					>
+						+ {createLabel}
+					</button>
+				{/if}
 		</div>
 	{/if}
 </div>

@@ -14,7 +14,7 @@ import type {
 import type { InvoiceDetailsSchema } from '$lib/utils/schemas';
 import { APP_UI_STATE } from '$lib/app/state.svelte';
 
-const AMOUNT_FORMATTER = new Intl.NumberFormat('en-in', {
+const AMOUNT_FORMATTER = new Intl.NumberFormat('en-IN', {
 	style: 'currency',
 	currency: 'INR'
 });
@@ -154,6 +154,60 @@ export const blobToBase64 = (blob: Blob, trim?: boolean): Promise<string> => {
 		};
 
 		reader.readAsDataURL(new Blob([blob], { type: 'image/*' }));
+	});
+};
+
+export const blobToGrayscaleBase64 = (blob: Blob, trim = false): Promise<string> => {
+	return new Promise((resolve, reject) => {
+		if (!blob.size) {
+			resolve('');
+			return;
+		}
+
+		const image = new Image();
+		const objectUrl = URL.createObjectURL(blob);
+
+		image.onload = () => {
+			const canvas = document.createElement('canvas');
+			canvas.width = image.naturalWidth;
+			canvas.height = image.naturalHeight;
+			const context = canvas.getContext('2d');
+
+			if (!context) {
+				URL.revokeObjectURL(objectUrl);
+				reject(new Error('Unable to prepare the logo image for PDF generation'));
+				return;
+			}
+
+			context.drawImage(image, 0, 0);
+			const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+
+			for (let index = 0; index < imageData.data.length; index += 4) {
+				const grayscale =
+					0.299 * imageData.data[index] +
+					0.587 * imageData.data[index + 1] +
+					0.114 * imageData.data[index + 2];
+				const faded = grayscale + (255 - grayscale) * 0.8;
+				imageData.data[index] = faded;
+				imageData.data[index + 1] = faded;
+				imageData.data[index + 2] = faded;
+			}
+
+			context.putImageData(imageData, 0, 0);
+			let result = canvas.toDataURL('image/png');
+			URL.revokeObjectURL(objectUrl);
+
+			if (trim) {
+				result = result.substring(result.indexOf(',') + 1);
+			}
+
+			resolve(result);
+		};
+		image.onerror = () => {
+			URL.revokeObjectURL(objectUrl);
+			reject(new Error('Unable to load the logo image for PDF generation'));
+		};
+		image.src = objectUrl;
 	});
 };
 
@@ -305,6 +359,7 @@ const buildBranchOwnerData = async (bod: BranchOwnerDetailsType) => {
 
 	const data: { [key: string]: any } = {
 		icon: await blobToBase64(icon, true),
+		watermark_icon: await blobToGrayscaleBase64(icon, true),
 		legal_business_name: bod.legal_business_name,
 		first_name: bod.first_name,
 		middle_name: bod.middle_name,

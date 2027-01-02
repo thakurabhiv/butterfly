@@ -147,6 +147,7 @@ pub fn save_invoice(
 
     // save sales invoice data using transaction
     conn.transaction(|connection| {
+        let invoice_number = new_invoice_summary.invoice_number.clone();
         log::debug!("Saving invoice summary!");
         // insert invoice summary
         diesel::insert_into(invoice_summary::dsl::invoice_summary)
@@ -155,20 +156,15 @@ pub fn save_invoice(
         log::debug!("Invoice summary saved!");
 
         log::debug!("Retriving");
-        let latest_result: Vec<InvoiceSummary> = invoice_summary::dsl::invoice_summary
-            .order(invoice_summary::dsl::invoice_id.desc())
+        let inserted_invoice = invoice_summary::dsl::invoice_summary
+            .filter(invoice_summary::dsl::invoice_number.eq(invoice_number))
             .select(InvoiceSummary::as_select())
-            .load(connection)?;
-        log::debug!("Retrived");
-
-        if latest_result.len() == 0 {
-            return Err(DieselError::NotFound);
-        }
-        let latest_row = &latest_result[0];
+            .first(connection)?;
+        log::debug!("Retrieved inserted invoice");
 
         new_invoice_details.iter_mut().for_each(|value| {
-            log::debug!("Setting new invoice id {}", latest_row.invoice_id);
-            value.invoice_id = latest_row.invoice_id;
+            log::debug!("Setting new invoice id {}", inserted_invoice.invoice_id);
+            value.invoice_id = inserted_invoice.invoice_id;
         });
 
         log::debug!("Inserting into invoice_details");
@@ -369,13 +365,13 @@ pub fn get_invoice_with_details(
     let de = details
         .into_iter()
         .map(|inv_detail| {
-            let pd = pd_db::get_product(inv_detail.product_id, conn).unwrap();
-            InvoiceDetailsWithProduct {
+            let pd = pd_db::get_product(inv_detail.product_id, conn)?;
+            Ok(InvoiceDetailsWithProduct {
                 invoice_detail: inv_detail,
                 product_detail: pd,
-            }
+            })
         })
-        .collect::<Vec<InvoiceDetailsWithProduct>>();
+        .collect::<Result<Vec<InvoiceDetailsWithProduct>, DieselError>>()?;
 
     Ok((invoice_summary, vd, td, de))
 }

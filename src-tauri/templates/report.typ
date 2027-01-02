@@ -1,9 +1,18 @@
+#import "@preview/based:0.2.0": base64
+
 #let report = json("data.json")
 
 #let navy = rgb("#32366b")
 #let rule = 0.5pt + rgb("#8a8a8a")
 #let amber = rgb("#b7791f")
 #let green = rgb("#218739")
+#let watermark-icon = report.at("icon", default: none)
+#let watermark-name = report.at("company_name", default: report.title)
+#let watermark-content = if (watermark-icon != none and watermark-icon != "") {
+  image(base64.decode(watermark-icon), width: 585pt, height: 585pt, fit: "contain")
+} else {
+  text(size: 56pt, weight: "bold", fill: rgb("#e3e4f0"))[#watermark-name]
+}
 
 #let summary-color(label) = {
   if label == "Tax Collected" or label == "Total Tax" {
@@ -14,6 +23,8 @@
     rgb("#111111")
   }
 }
+
+#set page(background: watermark(watermark-content))
 
 #set page(
   paper: "a4",

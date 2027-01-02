@@ -26,10 +26,10 @@
         PDFDocumentProxy, PageViewport
     } from 'pdfjs-dist/types/src/pdf';
     import type { RenderParameters } from 'pdfjs-dist/types/src/display/api';
-	import PrintJS from 'print-js';
-
-	import { time, blobToBase64, blobToUint8Array, log } from '$lib/utils/common';
+	import { time, blobToUint8Array, log } from '$lib/utils/common';
 	import { invoke } from "@tauri-apps/api/core";
+	import { save } from '@tauri-apps/plugin-dialog';
+	import { printInvoicePdf } from '$lib/utils/invoice-pdf';
 
 	let {
 		name,
@@ -127,47 +127,33 @@
     }
 
 	const printPDF = async () => {
-        let base64PDF = await blobToBase64(src as unknown as Blob);
-        const indexOfComma = base64PDF.indexOf(",");
-        if (indexOfComma != -1) {
-            base64PDF = base64PDF.substring(indexOfComma + 1);
-        }
-        
-        PrintJS({
-			printable: base64PDF,
-			type: "pdf",
-			base64: true,
-			onLoadingEnd: onPrinterLoadingEnd,
-			showModal: true,
-			modalMessage: `Loading document ${name}`,
-			documentTitle: name
-		});
+		try {
+			await printInvoicePdf(src, name);
+			onPrinterLoadingEnd();
+		} catch (error) {
+			log(`Error while printing invoice: ${error}`, "error");
+		}
     }
 
-	const saveFile = () => {
-		invoke("open_dialog_for_file_save", {
-			fileName: name,
-			title: `Save ${name}`,
-			filterName: "Pdf",
-			extensions: ["pdf"]
-		})
-		.then(async (filePath: any) => {
-			log(`File path: ${filePath}`);
+	const saveFile = async () => {
+		try {
+			const filePath = await save({
+				defaultPath: name,
+				title: `Save ${name}`,
+				filters: [{ name: 'PDF', extensions: ['pdf'] }]
+			});
 
+			if (!filePath) return;
+
+			log(`File path: ${filePath}`);
 			const content = await blobToUint8Array(src);
-			invoke("write_file_content", { filePath, fileContent: content })
-				.then(() => {
-					log(`File saved successfully at path: ${filePath}`);
-					onSave({ name, filePath });
-				})
-				.catch((err) => {
-					log(`Error while saving file: ${err}`, "error");
-					onSaveError(err);
-				});
-		})
-		.catch((err) => {
-			log(`Error while saving file: ${err}`);
-		})
+			await invoke("write_file_content", { filePath, fileContent: content });
+			log(`File saved successfully at path: ${filePath}`);
+			onSave({ name, filePath });
+		} catch (error) {
+			log(`Error while saving file: ${error}`, "error");
+			onSaveError(error);
+		}
 	};
 
 	const onPrinterLoadingEnd = () => {

@@ -28,35 +28,39 @@
     /**
 	 * @param {{ preventDefault: () => void; }} evt
 	 */
-    function onSubmit(evt: any) {
+    async function onSubmit(evt: SubmitEvent) {
         evt.preventDefault();
 
-        isLoading = true
-        setTimeout(() => {
-            isLoading = false
-            if (username?.toLowerCase() == "admin" && password?.toLowerCase() == "password") {
-                LOGIN_STATE.isLoggedIn = true
-            } else {
-                let toastMessage: ToastMessage = {
-					title: "Invalid Login",
-					description: "Please enter correct username and password",
-					type: ToastMessageType.WARNING
-				}
-				TOAST_UPDATES.set(toastMessage);
+        isLoading = true;
+        await new Promise((resolve) => setTimeout(resolve, 100));
 
-                tick().then(() => {
-                    reset();
-                    usernameInput.focus();
-                });
-            }
-        }, 100)
+        const validCredentials =
+            username.trim().toLowerCase() === 'admin' &&
+            password.trim().toLowerCase() === 'password';
+
+        if (validCredentials) {
+            LOGIN_STATE.isLoggedIn = true;
+            isLoading = false;
+            return;
+        }
+
+        isLoading = false;
+        const toastMessage: ToastMessage = {
+            title: 'Invalid Login',
+            description: 'Please enter correct username and password',
+            type: ToastMessageType.WARNING
+        };
+        TOAST_UPDATES.set(toastMessage);
+
+        await tick();
+        reset();
     }
 </script>
 
 <div
-	class="relative grid min-h-screen place-items-center bg-muted/30 px-4 py-8"
+	class="relative grid min-h-screen place-items-center bg-background px-4 py-8"
 >
-    <div class="w-full max-w-sm border-t-2 border-primary bg-card p-8 shadow-sm">
+    <div class="w-full max-w-sm border border-border border-t-2 border-t-primary bg-card p-8 shadow-lg">
         <div class="mb-7 text-center">
             <div class="mb-5 flex items-center justify-center gap-2">
                 <img src="/app-icon.svg" alt="Butterfly app icon" class="h-8 w-8" />

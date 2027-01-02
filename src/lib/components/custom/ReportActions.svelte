@@ -3,6 +3,7 @@
 	import * as Sheet from '$lib/components/ui/sheet';
 	import KPDFViewer from '$lib/components/custom/KPDFViewer.svelte';
 	import { Button } from '$lib/components/ui/button';
+	import { arrayToBlob, blobToGrayscaleBase64 } from '$lib/utils/common';
 	import { TOAST_UPDATES, ToastMessageType } from '$lib/utils/stores';
 
 	export type ReportSummary = { label: string; value: string | number };
@@ -39,15 +40,28 @@
 	async function openPDF() {
 		if (!rows.length || disabled) return;
 		try {
-			const reportData = pdfData ?? {
-				title,
-				financial_year: financialYear,
-				filters: filters || `FY ${financialYear}`,
-				generated_at: new Date().toLocaleString('en-GB'),
-				summary,
-				columns,
-				rows
-			};
+			let reportData = pdfData;
+			if (!reportData) {
+				const owners = await invoke<
+					{ legal_business_name?: string; icon?: number[] | null }[]
+				>('find_all_branch_owner_details');
+				const owner = owners[0];
+				const icon = owner?.icon?.length
+					? await blobToGrayscaleBase64(arrayToBlob(owner.icon, 'image/*'), true)
+					: null;
+
+				reportData = {
+					title,
+					company_name: owner?.legal_business_name?.trim() || title,
+					icon,
+					financial_year: financialYear,
+					filters: filters || `FY ${financialYear}`,
+					generated_at: new Date().toLocaleString('en-GB'),
+					summary,
+					columns,
+					rows
+				};
+			}
 			const pdfBuffer = await invoke<ArrayBuffer>(pdfCommand, {
 				jsonData: JSON.stringify(reportData)
 			});

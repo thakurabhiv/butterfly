@@ -14,7 +14,20 @@ const APP_UI_STATE: AppUi = $state({
     toastRichColors: true,
 });
 
+type AppNavigation = {
+    goTo: ((target: string, context?: Record<string, unknown>) => void) | null;
+    activeKey: string;
+    context: Record<string, unknown> | null;
+};
+
+const APP_NAVIGATION_STATE: AppNavigation = $state({
+    goTo: null,
+    activeKey: '',
+    context: null
+});
+
 export {
     LOGIN_STATE,
-    APP_UI_STATE
+    APP_UI_STATE,
+    APP_NAVIGATION_STATE
 }

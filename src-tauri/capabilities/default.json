@@ -25,6 +25,7 @@
 		"shell:allow-spawn",
 		"process:default",
 		"log:default",
-		"opener:default"
+		"opener:default",
+		"dialog:default"
 	]
 }

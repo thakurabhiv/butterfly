@@ -15,6 +15,7 @@
 
     import { VendorDetailsSchema, type VendorDetailsType, type StateListType, getInitialObject } from '$lib/utils/schemas';
     import { removeEmptyFields, searchStates, Mode } from '$lib/utils/common';
+    import { APP_NAVIGATION_STATE } from '$lib/app/state.svelte';
 
     const columns: Column[] = [
         { key: "vendor_name", name: "Vendor Name" },
@@ -121,7 +122,27 @@
         vendorNameInput.focus();
     }
 
-    onMount(loadGridData);
+    const applyNavigationContext = async () => {
+        if (APP_NAVIGATION_STATE.activeKey !== 'customer-master') return;
+
+        const vendor = APP_NAVIGATION_STATE.context?.vendor as VendorDetailsType | undefined;
+        if (!vendor) return;
+
+        formData = vendor;
+        mode = Mode.UPDATE;
+        APP_NAVIGATION_STATE.context = null;
+        await tick();
+        vendorNameInput.focus();
+    };
+
+    onMount(async () => {
+        loadGridData();
+        await applyNavigationContext();
+    });
+
+    $effect(() => {
+        if (vendorNameInput) void applyNavigationContext();
+    });
 </script>
 
 <div class="grid grid-flow-row grid-rows-defaultFormFr h-full">

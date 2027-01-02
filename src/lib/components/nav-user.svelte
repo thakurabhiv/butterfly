@@ -6,8 +6,6 @@
 	import ChevronsUpDown from "lucide-svelte/icons/chevrons-up-down";
 	import Theme from "lucide-svelte/icons/palette";
 	import LogOut from "lucide-svelte/icons/log-out";
-	import Exit from "lucide-svelte/icons/square-x";
-	import Restart from "lucide-svelte/icons/refresh-ccw";
 	import ShieldCheck from 'lucide-svelte/icons/shield-check';
 	import { LOGIN_STATE, APP_UI_STATE } from "$lib/app/state.svelte";
 
@@ -17,7 +15,6 @@
 	import { getVersion } from '@tauri-apps/api/app';
 	import { onMount } from 'svelte';
 
-	import { exit, relaunch } from "@tauri-apps/plugin-process";
 	import { log } from "$lib/utils/common";
 
 	let { user }: { user: { name: string; email: string; avatar: string } } = $props();
@@ -59,14 +56,6 @@
 		LOGIN_STATE.isLoggedIn = false;
 	};
 
-	const exitApp = async () => {
-		await exit(0);
-	};
-
-	const restartApp = async () => {
-		await relaunch();
-	};
-
 	const authGoogleAccount = async () => {
         invoke("authenticate_google_account_for_backup", {})
             .then(() => {
@@ -105,6 +94,7 @@
 				TOAST_UPDATES.set(toastData);
 			});
 	}
+
 </script>
 
 <Sidebar.Menu>
@@ -200,15 +190,6 @@
 						<span>Backup Database</span>
 						<span class="text-xs text-muted-foreground">Next: {nextBackupTime}</span>
 					</div>
-				</DropdownMenu.Item>
-				<DropdownMenu.Separator />
-				<DropdownMenu.Item onSelect={exitApp}>
-					<Exit/>
-					Exit
-				</DropdownMenu.Item>
-				<DropdownMenu.Item onSelect={restartApp}>
-					<Restart/>
-					Restart
 				</DropdownMenu.Item>
 				<DropdownMenu.Separator />
 				<DropdownMenu.Item onSelect={logout}>
