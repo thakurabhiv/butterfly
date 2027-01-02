@@ -12,6 +12,7 @@
 	import { ScrollArea } from '$lib/components/ui/scroll-area';
 	import { formatAmount, formatDate } from '$lib/utils/common';
 	import { TOAST_UPDATES, ToastMessageType } from '$lib/utils/stores';
+	import { APP_NAVIGATION_STATE } from '$lib/app/state.svelte';
 
 	type FinancialYear = { label: string; value: string };
 	type SortKey =
@@ -254,7 +255,18 @@
 				label: financial_year,
 				value: financial_year
 			}));
-			financialYear = (await invoke<string>('get_current_fy')) || financialYears[0]?.value || '';
+			const requestedYear = APP_NAVIGATION_STATE.context?.financialYear;
+			const matchingRequestedYear =
+				typeof requestedYear === 'string' &&
+				financialYears.some((year) => year.value === requestedYear)
+					? requestedYear
+					: undefined;
+			financialYear =
+				matchingRequestedYear ||
+				(await invoke<string>('get_current_fy')) ||
+				financialYears[0]?.value ||
+				'';
+			APP_NAVIGATION_STATE.context = null;
 			const owners = await invoke<{ legal_business_name?: string }[]>(
 				'find_all_branch_owner_details'
 			);

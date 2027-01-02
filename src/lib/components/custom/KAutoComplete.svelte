@@ -116,6 +116,7 @@
 	}
 
 	const selectItem = (index: number) => {
+		console.log('Selecting item at index:', index);
 		if (index < 0 || index >= filteredData.length) return;
 
 		value = displayData[index];
@@ -130,6 +131,7 @@
 		}
 
 		const key = event.key;
+		console.log('Key pressed:', key);
 		const hasCreateOption = Boolean(onCreate && !filteredData.length);
 		const optionCount = filteredData.length + (hasCreateOption ? 1 : 0);
 		switch (key) {

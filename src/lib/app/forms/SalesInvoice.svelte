@@ -6,7 +6,6 @@
     import { Input } from '$lib/components/ui/input';
     import { ScrollArea } from '$lib/components/ui/scroll-area';
     import * as Select from '$lib/components/ui/select';
-    import { Separator } from '$lib/components/ui/separator';
 
     import type { z } from 'zod';
 
@@ -205,10 +204,6 @@
         calculateProductAmount();
         void tick().then(() => productQuantityInput?.focus());
     }
-
-    const focusProductQuantity = () => {
-        productQuantityInput?.focus();
-    };
 
     const handleLineKeydown = (event: KeyboardEvent, lastCell = false) => {
         if (event.key !== 'Enter' && event.key !== 'Tab') return;
@@ -527,7 +522,6 @@
     ];
     let productData: z.infer<typeof InvoiceProductSchema>[] = $state([]);
     let totalAmount = $state(0);
-    let displayTotal = $state(false);
     const gstBreakup = $derived.by(() => {
         const interstate = branchOwnerDetails.state_id !== vendorFormData.state_id;
         const taxRate = Number.parseFloat(
@@ -545,7 +539,7 @@
     });
 
     const onProductDataChanged = () => {
-        if ((displayTotal = productData.length > 0)) {
+        if (productData.length > 0) {
             let total = 0;
             productData.forEach((data) => {
                 total += +data.amount;
@@ -609,10 +603,28 @@
 
 <svelte:window onkeydown={handleKeydown} />
 
-<div class="grid h-full grid-flow-row">
-    <ScrollArea>
-        <div class="mx-4 max-w-full pb-2">
-            <div class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3 [&>*]:min-w-0">
+<div class="h-full min-h-0 overflow-hidden bg-muted/20">
+    <ScrollArea class="h-full min-h-0">
+        <div class="mx-auto w-full max-w-[1600px] space-y-3 px-4 pb-6 pt-3">
+            <div class="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                    <p class="text-lg font-semibold tracking-tight">Sales invoice</p>
+                    <p class="text-sm text-muted-foreground">Create and manage GST invoices</p>
+                </div>
+                <div class="rounded-md border bg-background px-3 py-2 text-xs text-muted-foreground">
+                    <span class="font-medium text-foreground">{invoiceMode == Mode.ADD ? 'New invoice' : 'Editing invoice'}</span>
+                    {#if financialYear}<span class="mx-1.5">·</span>FY {financialYear}{/if}
+                </div>
+            </div>
+
+            <section class="rounded-lg border bg-background p-3 shadow-sm">
+                <div class="mb-2 flex items-center justify-between">
+                    <div>
+                        <h2 class="text-sm font-semibold">Invoice details</h2>
+                        <p class="text-xs text-muted-foreground">Set the invoice period, number and date.</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 gap-3 md:grid-cols-3 [&>*]:min-w-0">
                 <KField
                     label="Financial Year"
                     mandatory={true}
@@ -680,9 +692,15 @@
                         data-validate
                     />
                 </KField>
-            </div>
-            <Separator />
-            <div class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-5 [&>*]:min-w-0">
+                </div>
+            </section>
+
+            <section class="rounded-lg border bg-background p-3 shadow-sm">
+                <div class="mb-2">
+                    <h2 class="text-sm font-semibold">Customer details</h2>
+                    <p class="text-xs text-muted-foreground">Select a customer to populate their billing information.</p>
+                </div>
+                <div class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-5 [&>*]:min-w-0">
                 <KField
                     label="Vendor Name"
                     mandatory={true}
@@ -752,11 +770,22 @@
                         tabindex={-1}
                     />
                 </KField>
-            </div>
-            <Separator />
-            <div class="grid min-h-[247px] grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(20rem,1fr)]">
-                <div>
-                    <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3 [&>*]:min-w-0">
+                </div>
+            </section>
+
+            <section class="rounded-lg border bg-background p-3 shadow-sm">
+                <div class="mb-2 flex flex-wrap items-end justify-between gap-2">
+                    <div>
+                        <h2 class="text-sm font-semibold">Line items</h2>
+                        <p class="text-xs text-muted-foreground">Add products, quantities and pricing to this invoice.</p>
+                    </div>
+                    <div class="rounded-md bg-muted px-3 py-1.5 text-sm tabular-nums">
+                        Items total <span class="ml-1 font-semibold">{formatAmount(totalAmount)}</span>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(26rem,1.15fr)]">
+                <div class="rounded-md border bg-muted/20 p-3">
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 [&>*]:min-w-0">
                         <KField
                             label="Product Name"
                             mandatory={true}
@@ -777,12 +806,6 @@
                                 aria-describedby="product-name-error"
                                 aria-invalid={Boolean(invoiceProductValidationMessages.short_name)}
                                 data-validate
-                                onkeydown={(event) => {
-                                    if (event.key === 'Enter') {
-                                        event.preventDefault();
-                                        focusProductQuantity();
-                                    }
-                                }}
                             />
                         </KField>
                         <KField
@@ -856,21 +879,17 @@
                             />
                         </KField>
                     </div>
-                    <div class="grid grid-flow-col grid-cols-2">
-                        <div id="actionButtons" class="flex gap-3 mt-3">
+                    <div class="mt-3 flex flex-wrap items-center gap-2">
+                        <div id="actionButtons" class="flex gap-2">
                             <Button onclick={onProductAdd}>
                                 { invoiceProductDataMode == Mode.ADD ? "Add" : "Update" }
                             </Button>
                             <Button variant="destructive" class="bg-red-600">Reset</Button>
                         </div>
-                        <div
-                            class="{displayTotal ? "visible" : "hidden"} grid content-end justify-end text-xl mr-4"
-                        >
-                            <div>Total : <span class="font-bold">{formatAmount(totalAmount)}</span></div>
-                        </div>
                     </div>
                 </div>
-                <ScrollArea orientation="vertical" class="my-1">
+                <div class="min-w-0 rounded-md border">
+                <ScrollArea orientation="vertical" class="max-h-72">
                     <Grid
                         columns={productColumns}
                         data={productData}
@@ -880,9 +899,16 @@
                         onDelete={onProductDelete}
                     />
                 </ScrollArea>
+                </div>
             </div>
-            <Separator />
-            <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            </section>
+
+            <section class="rounded-lg border bg-background p-3 shadow-sm">
+                <div class="mb-2">
+                    <h2 class="text-sm font-semibold">Charges and taxes</h2>
+                    <p class="text-xs text-muted-foreground">Review taxable value and applicable GST before saving.</p>
+                </div>
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <KField
                     label="Packaging Charges"
                     class="w-full"
@@ -911,7 +937,7 @@
                     />
                 </KField>
             </div>
-            <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
                 <KField
                     label={taxDetails.tax_name1 || '&nbsp;'}
                     class="w-full"
@@ -947,7 +973,14 @@
                 </KField>
             </div>
             {#if gstBreakup.length}
-                <div class="mt-4 overflow-x-auto border">
+                <details class="mt-3 rounded-md border">
+                    <summary class="cursor-pointer px-3 py-2 text-sm font-medium">
+                        GST rate-wise breakup
+                        <span class="ml-1 text-xs font-normal text-muted-foreground">
+                            ({gstBreakup.length} {gstBreakup.length === 1 ? 'item' : 'items'})
+                        </span>
+                    </summary>
+                <div class="overflow-x-auto border-t">
                     <table class="w-full text-xs tabular-nums">
                         <thead class="bg-muted/50 text-left text-muted-foreground">
                             <tr>
@@ -973,33 +1006,36 @@
                         </tbody>
                     </table>
                 </div>
+                </details>
             {/if}
-            <div class="mt-3 grid max-w-md grid-cols-1 gap-3">
-                <div class="flex flex-col gap-1">
-                    <span class="text-sm font-medium">Total Amount (Incl Charges + Tax)</span>
-                    <span class="text-right text-3xl font-bold tabular-nums text-green-600">
-                        {formatAmount(Number(invoiceSummaryFormData.total_amount || 0))}
-                    </span>
-                </div>
-            </div>
-            <div class="sticky bottom-0 z-10 -mx-4 mt-4 flex flex-wrap items-center justify-between gap-3 border-t bg-background/95 px-4 py-3 backdrop-blur">
-                <div class="flex flex-wrap gap-3 text-xs tabular-nums">
+            </section>
+
+            <div class="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-4 rounded-lg border bg-background/95 px-4 py-2.5 shadow-lg backdrop-blur">
+                <div class="flex items-center gap-4">
+                    <div>
+                        <div class="text-xs text-muted-foreground">Total Amount (Incl Charges + Tax)</div>
+                        <div class="text-2xl font-bold tabular-nums text-green-600">
+                            {formatAmount(Number(invoiceSummaryFormData.total_amount || 0))}
+                        </div>
+                    </div>
+                    <div class="hidden flex-wrap gap-2.5 text-xs tabular-nums md:flex">
                     <span>Taxable <strong>{formatAmount(Number(invoiceSummaryFormData.taxable_amount || 0))}</strong></span>
                     <span>CGST <strong>{formatAmount(Number(invoiceSummaryFormData.tax2 || 0))}</strong></span>
                     <span>SGST <strong>{formatAmount(Number(invoiceSummaryFormData.tax3 || 0))}</strong></span>
                     <span>IGST <strong>{formatAmount(Number(invoiceSummaryFormData.tax1 || 0))}</strong></span>
                     <span>Grand total <strong>{formatAmount(Number(invoiceSummaryFormData.total_amount || 0))}</strong></span>
+                    </div>
                 </div>
                 <div class="text-[0.65rem] text-muted-foreground">
                     Ctrl/Cmd+S Save · Ctrl/Cmd+P Save & Print · Alt+Delete Remove · Esc Reset
                 </div>
-            </div>
-            <div id="actionButtons" class="pb-3 flex gap-3 items-center mt-3">
-                <Button onclick={() => void save()}>{invoiceMode == Mode.ADD ? "Save" : "Update"}</Button>
-                <Button variant="destructive" class="bg-red-600" onclick={resetAll}>Reset</Button>
-                {#if showInvoice}
-                    <Button onclick={openInvoice}>Show Invoice</Button>
-                {/if}
+                <div id="actionButtons" class="flex flex-wrap items-center gap-2">
+                    <Button size="sm" onclick={() => void save()}>{invoiceMode == Mode.ADD ? "Save" : "Update"}</Button>
+                    <Button size="sm" variant="destructive" class="bg-red-600" onclick={resetAll}>Reset</Button>
+                    {#if showInvoice}
+                        <Button size="sm" onclick={openInvoice}>Show Invoice</Button>
+                    {/if}
+                </div>
             </div>
         </div>
     </ScrollArea>

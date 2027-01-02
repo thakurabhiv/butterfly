@@ -120,8 +120,8 @@
 			.slice(0, 5);
 	});
 
-	const navigate = (target: string) => {
-		APP_NAVIGATION_STATE.goTo?.(target);
+	const navigate = (target: string, context?: Record<string, unknown>) => {
+		APP_NAVIGATION_STATE.goTo?.(target, context);
 	};
 
 	const isTyping = (target: EventTarget | null) => {
@@ -417,7 +417,11 @@
 								Latest sales recorded in this financial year
 							</p>
 						</div>
-						<Button variant="link" class="h-auto p-0 text-xs" onclick={() => navigate('sales-report')}>
+						<Button
+							variant="link"
+							class="h-auto p-0 text-xs"
+							onclick={() => navigate('sales-report', { financialYear })}
+						>
 							View all
 						</Button>
 					</div>
